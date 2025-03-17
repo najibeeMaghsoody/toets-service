@@ -22,3 +22,5 @@ Glone the GitHub via [GitHub Desktop](https://github.com/apps/desktop) or via th
 5. You are ready to go!
 
 # Getting started with Back-End
+after cloning this project you need to run the command: `composer install` 
+then you can run `php artisan serve` in order to run the backend, 
