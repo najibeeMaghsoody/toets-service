@@ -84,6 +84,7 @@ class DBController extends Controller
                 'name' => $request->name,
                 'email' => $request->email,
                 'password' => $hashedPassword,
+                'permissions' => 'student',
             ]);
 
             // Generate API token

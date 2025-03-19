@@ -12,7 +12,7 @@ class CreateQuizPlatformTables extends Migration
             $table->string('title');
             $table->text('description')->nullable();
             $table->timestamps();
-            $table->foreignId('teacher_id')->constrained('user')->onDelete('cascade');
+            $table->foreignId('teacher_id')->constrained('users')->onDelete('cascade');
         });
 
         Schema::create('section', function (Blueprint $table) {
@@ -46,7 +46,7 @@ class CreateQuizPlatformTables extends Migration
             $table->id();
             $table->foreignId('exam_id')->constrained('exam')->onDelete('cascade');
             $table->foreignId('group_id')->nullable()->constrained('user_group')->onDelete('cascade');
-            $table->foreignId('student_id')->nullable()->constrained('user')->onDelete('cascade');
+            $table->foreignId('student_id')->nullable()->constrained('users')->onDelete('cascade');
             $table->dateTime('start_time');
             $table->dateTime('end_time');
             $table->integer('max_allowed_mistakes')->nullable();
@@ -54,7 +54,7 @@ class CreateQuizPlatformTables extends Migration
 
         Schema::create('examattempt', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('student_id')->constrained('user')->onDelete('cascade');
+            $table->foreignId('student_id')->constrained('users')->onDelete('cascade');
             $table->foreignId('exam_id')->constrained('exam')->onDelete('cascade');
             $table->decimal('score', 5, 2)->nullable();
             $table->timestamp('completed_at')->nullable();
@@ -63,7 +63,7 @@ class CreateQuizPlatformTables extends Migration
 
         Schema::create('studentGroup', function (Blueprint $table) {
             $table->foreignId('group_id')->nullable()->constrained('user_group')->onDelete('set null');
-            $table->foreignId('user_id')->constrained('user')->onDelete('cascade');
+            $table->foreignId('user_id')->constrained('users')->onDelete('cascade');
             $table->primary('user_id');
         });
 
@@ -87,6 +87,6 @@ class CreateQuizPlatformTables extends Migration
         Schema::dropIfExists('question');
         Schema::dropIfExists('section');
         Schema::dropIfExists('exam');
-        Schema::dropIfExists('user');
+        Schema::dropIfExists('users');
     }
 }
