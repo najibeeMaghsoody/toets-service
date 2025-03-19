@@ -1,60 +1,21 @@
-<script>
-import axios from 'axios';
-import router from '@/router';
-import Cookies from 'js-cookie';
+<script setup>
+import { ref } from 'vue';
+import { useMainStore } from '@/stores/mainStore';
 
-export default {
-    data() {
-        return {
-            email: '',
-            password: '',
-            confirmPassword: '',
-            name: '',
-            errorMessage: '',
-        };
-    },
-    methods: {
-        async handleLogin() {
-            try {
-                const response = await axios.post(import.meta.env.VITE_API_URL + '/api/login', {
-                    email: this.email,
-                    password: this.password
-                });
+const store = useMainStore();
+const email = ref('');
+const password = ref('');
+const confirmPassword = ref('');
+const name = ref('');
+const errorMessage = ref('');
 
-                if (response.data.loggedIn) {
-                    Cookies.set('token', response.data.token, { expires: 7, sameSite: 'None', secure: true });
-                    Cookies.set('user', JSON.stringify(response.data.user), { expires: 7, sameSite: 'None', secure: true });
-                    router.push('/');
-                } else {
-                    this.errorMessage = response.data.message;
-                }
-            } catch (error) {
-                this.errorMessage = error.response?.data?.message ?? 'Login failed. Please try again.';
-            }
-        },
-        async handleRegister() {
-            if (this.password !== this.confirmPassword) {
-                this.errorMessage = 'Passwords do not match.';
-                return;
-            }
-            try {
-                const response = await axios.post(import.meta.env.VITE_API_URL + '/api/register', {
-                    email: this.email,
-                    password: this.password,
-                    name: this.name
-                });
-                if (response.data.loggedIn) {
-                    Cookies.set('token', response.data.token, { expires: 7, sameSite: 'None', secure: true });
-                    Cookies.set('user', JSON.stringify(response.data.user), { expires: 7, sameSite: 'None', secure: true });
-                    router.push('/');
-                } else {
-                    this.errorMessage = response.data.message;
-                }
-            } catch (error) {
-                this.errorMessage = error.response?.data?.message ?? 'Registration failed. Please try again.';
-            }
-        },
+const handleRegister = async () => {
+    if (password.value !== confirmPassword.value) {
+        errorMessage.value = 'Passwords do not match.';
+        return;
     }
+    await store.register(email.value, password.value, name.value);
+    errorMessage.value = store.errorMessage;
 };
 </script>
 

@@ -1,19 +1,19 @@
 <script setup>
-// import { useMainStore } from '@/stores/mainStore';
+import { computed } from 'vue';
+import { useMainStore } from '@/stores/mainStore';
 import NavigationRail from '@/components/NavigationRail.vue';
 
 // Stores
-// const mainStore = useMainStore();
+const mainStore = useMainStore();
+const isAuthenticated = computed(() => !!mainStore.user);
 </script>
 
 <template>
     <div id="app">
-        <!-- <div v-if="mainStore.isAuth"> -->
+        <div v-if="isAuthenticated">
             <NavigationRail />
             <router-view />
-        <!-- </div> -->
-        <!-- <div v-else>
-            <router-view />
-        </div> -->
+        </div>
+        <router-view v-else />
     </div>
 </template>
