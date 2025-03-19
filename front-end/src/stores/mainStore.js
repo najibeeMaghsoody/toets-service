@@ -1,3 +1,5 @@
 import { defineStore } from "pinia";
 
-export const useMainStore = defineStore({});
+export const useMainStore = defineStore({
+    
+});
