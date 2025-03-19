@@ -15,7 +15,7 @@ import "mdui/mdui.css";
 import "mdui";
 
 import { setColorScheme } from "mdui/functions/setColorScheme.js";
-setColorScheme('#f10000');
+setColorScheme("#8b0851");
 
 // Create Vue Application
 const pinia = createPinia();
