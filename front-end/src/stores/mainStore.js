@@ -84,6 +84,12 @@ export const useMainStore = defineStore("mainStore", {
                 this.user = null;
             }
         },
+        logout() {
+            Cookies.remove("user");
+            Cookies.remove("token");
+            this.user = null;
+            router.push("/login");
+        },
         // Theme
         toggleDarkMode() {
             this.isDarkMode = !this.isDarkMode;

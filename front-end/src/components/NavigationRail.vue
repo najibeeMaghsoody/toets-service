@@ -15,10 +15,7 @@ const navigateTo = (path) => {
 const user = JSON.parse(Cookies.get('user') || '{}');
 
 const logout = () => {
-    Cookies.remove('user');
-    Cookies.remove('token');
-    mainStore.user = null;
-    router.push('/login');
+    mainStore.logout();
 }
 
 const isPopoverVisible = ref(false);
