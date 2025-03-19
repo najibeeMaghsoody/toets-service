@@ -10,14 +10,11 @@ export default {
             password: '',
             confirmPassword: '',
             name: '',
-            isLogin: true,
             errorMessage: '',
-            loading: false
         };
     },
     methods: {
         async handleLogin() {
-            this.loading = true;
             try {
                 const response = await axios.post(import.meta.env.VITE_API_URL + '/api/login', {
                     email: this.email,
@@ -33,8 +30,6 @@ export default {
                 }
             } catch (error) {
                 this.errorMessage = error.response?.data?.message ?? 'Login failed. Please try again.';
-            } finally {
-                this.loading = false;
             }
         },
         async handleRegister() {
@@ -42,8 +37,6 @@ export default {
                 this.errorMessage = 'Passwords do not match.';
                 return;
             }
-
-            this.loading = true;
             try {
                 const response = await axios.post(import.meta.env.VITE_API_URL + '/api/register', {
                     email: this.email,
@@ -59,13 +52,8 @@ export default {
                 }
             } catch (error) {
                 this.errorMessage = error.response?.data?.message ?? 'Registration failed. Please try again.';
-            } finally {
-                this.loading = false;
             }
         },
-        toggleForm() {
-            this.errorMessage = '';
-        }
     }
 };
 </script>
