@@ -7,16 +7,6 @@ class CreateQuizPlatformTables extends Migration
 {
     public function up()
     {
-        Schema::create('user', function (Blueprint $table) {
-            $table->id();
-            $table->string('email')->unique();
-            $table->string('password_hash');
-            $table->string('first_name', 100);
-            $table->string('last_name', 100);
-            $table->enum('role', ['admin', 'teacher', 'student']);
-            $table->timestamps();
-        });
-
         Schema::create('exam', function (Blueprint $table) {
             $table->id();
             $table->string('title');

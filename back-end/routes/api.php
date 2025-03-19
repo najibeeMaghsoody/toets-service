@@ -5,10 +5,11 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\DB;
 
+use App\Http\Controllers\DBController;
 use App\Models\User;
 
-// $controller = new DBController();
-// $item = $controller->getItems();
+$controller = new DBController();
+$item = $controller->getItems();
 
 Route::post('/login', function (Request $request) {
     // Validate the request data
@@ -46,6 +47,10 @@ Route::post('/login', function (Request $request) {
     }
 });
 
-Route::get('/user', function (Request $request) {
-    return $request->user();
-})->middleware('auth:sanctum');
+Route::post('/register', function (Request $request) use ($controller) {
+    return $controller->register($request);
+});
+
+// Route::get('/user', function (Request $request) {
+//     return $request->user();
+// })->middleware('auth:sanctum');
