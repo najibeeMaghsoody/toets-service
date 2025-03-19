@@ -11,7 +11,8 @@ export default defineConfig({
                 compilerOptions: {
                     isCustomElement: (tag) =>
                         tag.startsWith("md-") ||
-                        tag.startsWith("mdui-")
+                        tag.startsWith("mdui-") ||
+                        tag === "md-ripple",
                 },
             },
         }),
