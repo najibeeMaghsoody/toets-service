@@ -6,6 +6,7 @@ import router from "./router";
 // CSS files
 import "./assets/css/main.css";
 import "./assets/css/fonts.css";
+import "./assets/css/theme.css";
 
 // Import Material Design 3
 import "@material/web/all.js";
