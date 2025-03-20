@@ -4,12 +4,13 @@ import router from '@/router';
 import Cookies from 'js-cookie';
 import AdminPage from '@/components/admin/AdminPage.vue';
 import TeachersPage from '@/components/teachers/TeacherPage.vue';
-
+import StudentDashboard from '@/components/student/StudentDashboard.vue';
 
 export default {
     components: {
         AdminPage,
         TeachersPage,
+        StudentDashboard,
     },
     data() {
         return {
@@ -27,7 +28,7 @@ export default {
 
 <template>
     <div class="student" v-if="permission === 'student'">
-        <h1>Student</h1>
+        <StudentDashboard />
     </div>
     <div class="teacher" v-else-if="permission === 'teacher'">
         <h1>Teacher</h1>
