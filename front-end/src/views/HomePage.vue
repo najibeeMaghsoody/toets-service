@@ -2,9 +2,11 @@
 import axios from 'axios';
 import router from '@/router';
 import Cookies from 'js-cookie';
+import AdminPage from '@/components/admin/AdminPage.vue';
 
 export default {
     components: {
+        AdminPage,
     },
     data() {
         return {
@@ -28,7 +30,7 @@ export default {
         <h1>Teacher</h1>
     </div>
     <div class="admin" v-else-if="permission === 'admin'">
-        <h1>Admin</h1>
+        <AdminPage />
     </div>
 </template>
 
