@@ -44,12 +44,13 @@ onMounted(() => {
                 style="font-variation-settings: 'FILL' 1;">home</span>
             Home
         </mdui-navigation-rail-item>
-        <mdui-navigation-rail-item value="/teacher" @click="navigateTo('/teachers')" v-if="permission === 'admin' || permission === 'teacher'">
+        <mdui-navigation-rail-item value="/teachers" @click="navigateTo('/teachers')" v-if="permission === 'admin'">
             <span slot="icon" class="material-symbols-outlined">school</span>
             <span slot="active-icon" class="material-symbols-outlined"
                 style="font-variation-settings: 'FILL' 1;">school</span>
             Teachers
         </mdui-navigation-rail-item>
+
 
         <mdui-button-icon :icon="mainStore.isDarkMode ? 'dark_mode' : 'light_mode'" slot="bottom" @click="mainStore.toggleDarkMode" />
         <mdui-button-icon icon="person" slot="bottom" @click="showPopover" />

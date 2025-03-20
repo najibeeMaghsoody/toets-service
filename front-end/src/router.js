@@ -19,9 +19,9 @@ const routes = [
         component: () => import("./views/Register.vue"),
     },
     {
-        path: "/teacher",
+        path: "/teachers",
         name: "TeacherPage",
-        component: () => import("./components/teachers/TeacherPage.vue"),
+        component: () => import("./components/admin/TeacherPage.vue"),
         meta: { requiresAuth: true },
     },
     {
@@ -41,11 +41,6 @@ const routes = [
         name: "GroupsPage",
         component: () => import("./components/teachers/Groups.vue"),
         meta: { requiresAuth: true },
-    },
-    {
-        path: "/teachers",
-        name: "Teachers",
-        component: () => import("./components/admin/TeacherPage.vue"),
     },
 ];
 
