@@ -18,6 +18,30 @@ const routes = [
         name: "Register",
         component: () => import("./views/Register.vue"),
     },
+    {
+        path: "/teacher",
+        name: "TeacherPage",
+        component: () => import("./components/teachers/TeacherPage.vue"),
+        meta: { requiresAuth: true },
+    },
+    {
+        path: "/exams",
+        name: "ExamsPage",
+        component: () => import("./components/teachers/Exams.vue"),
+        meta: { requiresAuth: true },
+    },
+    {
+        path: "/students",
+        name: "StudentsPage",
+        component: () => import("./components/teachers/Students.vue"),
+        meta: { requiresAuth: true },
+    },
+    {
+        path: "/groups",
+        name: "GroupsPage",
+        component: () => import("./components/teachers/Groups.vue"),
+        meta: { requiresAuth: true },
+    },
 ];
 
 const router = createRouter({

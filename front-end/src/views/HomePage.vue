@@ -31,7 +31,6 @@ export default {
     </div>
     <div class="teacher" v-else-if="permission === 'teacher'">
         <h1>Teacher</h1>
-        <TeachersPage />
     </div>
     <div class="admin" v-else-if="permission === 'admin'">
         <AdminPage />
