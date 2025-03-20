@@ -45,9 +45,9 @@ onMounted(() => {
             Home
         </mdui-navigation-rail-item>
         <mdui-navigation-rail-item value="/" @click="navigateTo('/')" v-if="permission === 'admin'">
-            <span slot="icon" class="material-symbols-outlined">Teachers</span>
+            <span slot="icon" class="material-symbols-outlined">school</span>
             <span slot="active-icon" class="material-symbols-outlined"
-                style="font-variation-settings: 'FILL' 1;">teachers</span>
+                style="font-variation-settings: 'FILL' 1;">school</span>
             Teachers
         </mdui-navigation-rail-item>
 
