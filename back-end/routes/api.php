@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\DB;
 
 use App\Http\Controllers\DBController;
 use App\Models\User;
+use App\Models\Exam;
 
 $controller = new DBController();
 $item = $controller->getItems();
@@ -49,6 +50,11 @@ Route::post('/login', function (Request $request) {
 
 Route::post('/register', function (Request $request) use ($controller) {
     return $controller->register($request);
+});
+
+Route::get('/exams', function () {
+    $exams = Exam::all();
+    return response()->json($exams);
 });
 
 // Route::get('/user', function (Request $request) {
