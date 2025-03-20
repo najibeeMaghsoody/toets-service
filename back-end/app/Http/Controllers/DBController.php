@@ -9,12 +9,14 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Auth;
 
 use App\Models\User;
+use App\Models\Exam;
 
 class DBController extends Controller
 {
     private $items = [
         'users',
-        
+        'exams',
+
     ];
 
     public function getItems(){
@@ -23,7 +25,12 @@ class DBController extends Controller
 
     public function getItem(Request $request, $item, $id = null)
     {
-        $query = DB::table($item);
+        if ($item === 'exams') {
+            $userId = $request->user()->id;
+            $query = Exam::where('teacher_id', $userId);
+        } else {
+            $query = DB::table($item);
+        }
 
         if ($id) {
             $query->where('id', $id);
@@ -32,14 +39,6 @@ class DBController extends Controller
             $filters = $request->query('filter');
             if ($filters) {
                 foreach ($filters as $key => $value) {
-                    // if ($key == 'building_id') {
-                    //     if (!CheckService::checkBuildingUser($value)){
-                    //         return response()->json([
-                    //             'error' => 'Unauthorized',
-                    //             'message' => 'Not your building',
-                    //         ], 403);
-                    //     }
-                    // }
                     $query->where($key, $value);
                 }
             }
@@ -110,5 +109,5 @@ class DBController extends Controller
             ], 500);
         }
     }
-    
+
 }

@@ -40,6 +40,24 @@ onMounted(() => {
                 style="font-variation-settings: 'FILL' 1;">school</span>
             Teachers
         </mdui-navigation-rail-item>
+        <mdui-navigation-rail-item value="/exams" @click="navigateTo('/exams')" v-if="permission === 'teacher'">
+            <span slot="icon" class="material-symbols-outlined">assignment</span>
+            <span slot="active-icon" class="material-symbols-outlined"
+                style="font-variation-settings: 'FILL' 1;">assignment</span>
+            Exams
+        </mdui-navigation-rail-item>
+        <mdui-navigation-rail-item value="/students" @click="navigateTo('/students')" v-if="permission === 'teacher'">
+            <span slot="icon" class="material-symbols-outlined">people</span>
+            <span slot="active-icon" class="material-symbols-outlined"
+                style="font-variation-settings: 'FILL' 1;">people</span>
+            Students
+        </mdui-navigation-rail-item>
+        <mdui-navigation-rail-item value="/groups" @click="navigateTo('/groups')" v-if="permission === 'teacher'">
+            <span slot="icon" class="material-symbols-outlined">group</span>
+            <span slot="active-icon" class="material-symbols-outlined"
+                style="font-variation-settings: 'FILL' 1;">group</span>
+            Groups
+        </mdui-navigation-rail-item>
 
         <mdui-button-icon :icon="mainStore.isDarkMode ? 'dark_mode' : 'light_mode'" slot="bottom" @click="mainStore.toggleDarkMode" />
     </mdui-navigation-rail>
