@@ -42,6 +42,11 @@ const routes = [
         component: () => import("./components/teachers/Groups.vue"),
         meta: { requiresAuth: true },
     },
+    {
+        path: "/teachers",
+        name: "Teachers",
+        component: () => import("./components/admin/TeacherPage.vue"),
+    },
 ];
 
 const router = createRouter({

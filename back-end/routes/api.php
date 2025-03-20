@@ -51,6 +51,10 @@ Route::post('/register', function (Request $request) use ($controller) {
     return $controller->register($request);
 });
 
+Route::middleware('auth:sanctum')->get('/{item}/{id?}', function (Request $request, $item, $id = null) use ($controller) {
+    return $controller->getItem($request, $item, $id);
+})->where('item', implode('|', $controller->getItems()));
+
 // Route::get('/user', function (Request $request) {
 //     return $request->user();
 // })->middleware('auth:sanctum');
