@@ -5,12 +5,14 @@ import Cookies from 'js-cookie';
 
 export default {
     components: {
-        Spinner
     },
     data() {
         return {
             permission: Cookies.get('permission'),
         };
+    },
+    mounted() {
+        console.log(this.permission)
     },
     methods: {
         
