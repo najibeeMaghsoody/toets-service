@@ -32,6 +32,11 @@ export const useMainStore = defineStore("mainStore", {
                         sameSite: "None",
                         secure: true,
                     });
+                    Cookies.set("permission", response.data.user.permissions, {
+                        expires: 7,
+                        sameSite: "None",
+                        secure: true,
+                    });
                     this.user = response.data.user;
                     router.push("/");
                 } else {
@@ -61,6 +66,11 @@ export const useMainStore = defineStore("mainStore", {
                         secure: true,
                     });
                     Cookies.set("user", JSON.stringify(response.data.user), {
+                        expires: 7,
+                        sameSite: "None",
+                        secure: true,
+                    });
+                    Cookies.set("permission", response.data.user.permissions, {
                         expires: 7,
                         sameSite: "None",
                         secure: true,
