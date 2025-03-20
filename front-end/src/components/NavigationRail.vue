@@ -15,16 +15,6 @@ const navigateTo = (path) => {
 const user = JSON.parse(Cookies.get('user') || '{}');
 const permission = Cookies.get('permission');
 
-const logout = () => {
-    mainStore.logout();
-}
-
-const isPopoverVisible = ref(false);
-
-const showPopover = () => {
-    isPopoverVisible.value = !isPopoverVisible.value;
-};
-
 onMounted(() => {
     const savedTheme = localStorage.getItem('theme');
     if (savedTheme) {
@@ -51,36 +41,6 @@ onMounted(() => {
             Teachers
         </mdui-navigation-rail-item>
 
-
         <mdui-button-icon :icon="mainStore.isDarkMode ? 'dark_mode' : 'light_mode'" slot="bottom" @click="mainStore.toggleDarkMode" />
-        <mdui-button-icon icon="person" slot="bottom" @click="showPopover" />
     </mdui-navigation-rail>
-
-    <div v-show="isPopoverVisible" class="floating-menu">
-        <div class="popover-content">
-            <p v-if="user.email" style="text-align:center; align-self:center;">{{ user.email }}</p>
-            <mdui-button @click="logout">Logout</mdui-button>
-        </div>
-    </div>
 </template>
-
-<style scoped>
-.floating-menu {
-    position: absolute;
-    bottom: 16px;
-    left: 0;
-    margin-left: 80px;
-    z-index: 1000;
-    /* background: var(--card-background); */
-    border-radius: 4px;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
-}
-
-.popover-content {
-    padding: 16px;
-    min-width: 200px;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-}
-</style>

@@ -1,16 +1,58 @@
 <script setup>
+import { ref } from 'vue';
 import Cookies from 'js-cookie';
 
 const user = JSON.parse(Cookies.get('user') || '{}');
 const permission = Cookies.get('permission');
+const isPopoverVisible = ref(false);
 
+const logout = () => {
+    mainStore.logout();
+}
+
+const showPopover = () => {
+    isPopoverVisible.value = !isPopoverVisible.value;
+};
 </script>
 
 <template>
     <mdui-top-app-bar>
-        <mdui-top-app-bar-title v-if="permission === 'admin'" class="ml-20">Admin Dashboard</mdui-top-app-bar-title>
-        <mdui-top-app-bar-title v-if="permission === 'teacher'" class="ml-20">Teacher Dashboard</mdui-top-app-bar-title>
-        <mdui-top-app-bar-title v-if="permission === 'student'" class="ml-20">Student Dashboard</mdui-top-app-bar-title>
-        <mdui-button-icon icon="person"></mdui-button-icon>
+        <mdui-top-app-bar-title v-if="permission === 'admin'" class="ml-20 select-none">Admin
+            Dashboard</mdui-top-app-bar-title>
+        <mdui-top-app-bar-title v-if="permission === 'teacher'" class="ml-20 select-none">Teacher
+            Dashboard</mdui-top-app-bar-title>
+        <mdui-top-app-bar-title v-if="permission === 'student'" class="ml-20 select-none">Student
+            Dashboard</mdui-top-app-bar-title>
+        <mdui-button-icon icon="person" @click="showPopover"></mdui-button-icon>
     </mdui-top-app-bar>
+
+    <div v-show="isPopoverVisible" class="floating-menu">
+        <div class="popover-content">
+            <p v-if="user.name" style="text-align:center; align-self:center;">{{ user.name }}</p>
+            <p v-if="user.email" style="text-align:center; align-self:center;">{{ user.email }}</p>
+            <p v-if="user.permissions" style="text-align:center; align-self:center;">{{ user.permissions }}</p>
+            <mdui-button @click="logout">Logout</mdui-button>
+        </div>
+    </div>
 </template>
+
+<style scoped>
+.floating-menu {
+    position: absolute;
+    top: 67px;
+    right: 0;
+    margin-left: 80px;
+    z-index: 1000;
+    background: var(--md-sys-color-surface-container);
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+
+.popover-content {
+    padding: 16px;
+    min-width: 200px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+</style>

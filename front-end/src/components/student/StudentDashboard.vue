@@ -28,27 +28,27 @@ const allTests = [
     <!-- Top Cards -->
     <div class="grid grid-cols-1 md:grid-cols-3 m-5 gap-4">
         <!-- Tests to be done -->
-        <mdui-card variant="filled" class="p-4 shadow-md">
+        <div variant="outlined" class="p-4 shadow-md bg-[--md-sys-color-surface-container] rounded-xl">
             <h2 class="text-xl font-bold mb-2">Tests to be done</h2>
             <ul>
                 <li v-for="test in testsToDo" :key="test.id" class="mb-1">
                     {{ test.name }} - Due: {{ test.dueDate }}
                 </li>
             </ul>
-        </mdui-card>
+        </div>
 
         <!-- Grades received -->
-        <mdui-card variant="filled" class="p-4 shadow-md">
+        <div variant="outlined" class="p-4 shadow-md bg-[--md-sys-color-surface-container] rounded-xl">
             <h2 class="text-xl font-bold mb-2">Grades received</h2>
             <ul>
                 <li v-for="grade in gradesReceived" :key="grade.id" class="mb-1">
                     {{ grade.name }} - Grade: {{ grade.grade }}
                 </li>
             </ul>
-        </mdui-card>
+        </div>
 
         <!-- Tests in progress -->
-        <mdui-card variant="filled" class="p-4 shadow-md">
+        <div variant="outlined" class="p-4 shadow-md bg-[--md-sys-color-surface-container] rounded-xl">
             <h2 class="text-xl font-bold mb-2">Tests in progress</h2>
             <ul>
                 <li v-for="test in testsInProgress" :key="test.id" class="mb-1">
@@ -56,12 +56,12 @@ const allTests = [
                     <mdui-linear-progress :value="test.progress / 100"></mdui-linear-progress>
                 </li>
             </ul>
-        </mdui-card>
+        </div>
     </div>
 
     <!-- Detailed table -->
     <div class="m-5">
-        <mdui-card variant="filled" class="p-4 shadow-md w-full">
+        <div variant="outlined" class="p-4 w-full shadow-md bg-[--md-sys-color-surface-container] rounded-xl">
             <h2 class="text-xl font-bold mb-2">Detailed Tests Information</h2>
             <table class="min-w-full divide-y">
                 <thead>
@@ -86,6 +86,6 @@ const allTests = [
                     </tr>
                 </tbody>
             </table>
-        </mdui-card>
+        </div>
     </div>
 </template>
