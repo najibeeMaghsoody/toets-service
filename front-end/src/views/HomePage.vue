@@ -2,7 +2,6 @@
 import axios from 'axios';
 import router from '@/router';
 import Cookies from 'js-cookie';
-import Spinner from '@/components/Spinner.vue';
 
 export default {
     components: {
