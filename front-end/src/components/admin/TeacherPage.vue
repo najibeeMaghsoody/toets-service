@@ -1,11 +1,14 @@
 <script>
 import { mapActions, mapState } from 'pinia';
 import { useAdminStore } from '@/stores/adminStore.js';
+import { useDialogStore } from '@/stores/dialogStore.js';
+import AddTeachersDialog from '@/components/admin/AddTeachersDialog.vue';
 import Spinner from '@/components/Spinner.vue';
 import Cookies from 'js-cookie';
 
 export default {
     components: {
+        AddTeachersDialog,
         // Spinner,
     },
     data() {
@@ -35,6 +38,7 @@ export default {
     },
     methods: {
         ...mapActions(useAdminStore, ['fetchTeachers', ]),
+        ...mapActions(useDialogStore, ['openAddTeacherDialog', 'closeAddTeacherDialog',]),
         async loadTeachers() {
             try {
                 await this.fetchTeachers();
@@ -77,11 +81,16 @@ export default {
                     </div>
                 </div>
             </mdui-card>
+            <mdui-card clickable @click="openAddTeacherDialog()"
+                class="p-4 rounded-lg bg-[#24242e] flex items-center justify-center device-card border-2 border-dashed border-[#4a4a5e]">
+                <i class="fa-solid fa-plus text-2xl"></i>
+            </mdui-card>
         </div>
 
-        <!-- Edit Teacher Modal -->
+
         
     </div>
+    <AddTeachersDialog />
     <mdui-snackbar class="apiCallFailed bg-red-300" closeable>❌ Failed to load Teachers</mdui-snackbar>
 </template>
 
@@ -95,6 +104,14 @@ export default {
 
 .mdui-card {
     transition: transform 0.2s;
+}
+
+.device-card {
+    margin-top: 10px;
+    padding: 10px;
+    background-color: var(--device-card-background);
+    border-radius: 8px;
+    width: 100%;
 }
 
 .mdui-card:hover {
