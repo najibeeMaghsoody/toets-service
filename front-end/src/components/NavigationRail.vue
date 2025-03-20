@@ -13,6 +13,7 @@ const navigateTo = (path) => {
 };
 
 const user = JSON.parse(Cookies.get('user') || '{}');
+const permission = Cookies.get('permission');
 
 const logout = () => {
     mainStore.logout();
@@ -42,6 +43,12 @@ onMounted(() => {
             <span slot="active-icon" class="material-symbols-outlined"
                 style="font-variation-settings: 'FILL' 1;">home</span>
             Home
+        </mdui-navigation-rail-item>
+        <mdui-navigation-rail-item value="/" @click="navigateTo('/')" v-if="permission === 'admin'">
+            <span slot="icon" class="material-symbols-outlined">Teachers</span>
+            <span slot="active-icon" class="material-symbols-outlined"
+                style="font-variation-settings: 'FILL' 1;">teachers</span>
+            Teachers
         </mdui-navigation-rail-item>
 
         <mdui-button-icon :icon="mainStore.isDarkMode ? 'dark_mode' : 'light_mode'" slot="bottom" @click="mainStore.toggleDarkMode" />
