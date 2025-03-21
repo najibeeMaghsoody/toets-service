@@ -15,6 +15,7 @@ export default {
             showEditExamModal: false,
             permissionDenied: false,
             loading: true,
+            loadingQuestions: false, // Add this line
         };
     },
     computed: {
@@ -58,6 +59,7 @@ export default {
             this.editingExamId = exam.id;
             this.editingExamName = exam.title;
             this.showEditExamModal = true;
+            this.loadingQuestions = true; // Add this line
             try {
                 const questions = await this.fetchExamQuestions(exam.id);
                 for (const question of questions) {
@@ -66,6 +68,8 @@ export default {
                 this.editingExamQuestions = questions;
             } catch (error) {
                 console.error('Error fetching exam questions and answers:', error);
+            } finally {
+                this.loadingQuestions = false; // Add this line
             }
         },
         closeEditExamModal() {
@@ -107,7 +111,7 @@ export default {
         <Spinner v-if="loading" />
         <div class="mdui-grid gap-4 grid grid-cols-auto-fill"
             style="grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));">
-            <mdui-card v-for="exam in exams" :key="exam.id" class="p-4 rounded-lg card-background select-none flex flex-col">
+            <mdui-card v-for="exam in exams" :key="exam.id" class="p-4 rounded-lg card-background select-none flex flex-col border border-gray-300">
                 <div class="relative w-full flex justify-between items-center">
                     <h3>{{ exam.title }}</h3>
                     <div>
@@ -125,7 +129,8 @@ export default {
             <div class="mdui-dialog-content">
                 <mdui-text-field label="Title" v-model="editingExamName" class="mb-4" />
                 <h4 class="mb-2">Questions</h4>
-                <ul>
+                <Spinner v-if="loadingQuestions" />
+                <ul v-else> <!-- Add v-else -->
                     <li v-for="(question, qIndex) in editingExamQuestions" :key="question.id" class="mb-4">
                         <mdui-text-field label="Question" v-model="question.text" class="mb-2" />
                         <ul>

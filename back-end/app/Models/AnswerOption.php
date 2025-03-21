@@ -13,4 +13,5 @@ class AnswerOption extends Model
         'text',
         'is_correct',
     ];
+    public $timestamps = false;
 }

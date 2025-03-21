@@ -15,7 +15,7 @@ class Question extends Model
         'order_index',
     ];
 
-    public $timestamps = true;
+    public $timestamps = false;
 
     public function answers()
     {
