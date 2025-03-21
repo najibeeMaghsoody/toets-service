@@ -1,27 +1,51 @@
 <script setup>
+import { ref } from 'vue';
+
 const testsToDo = [
-    { id: 1, name: 'Math Test', dueDate: '2023-10-10' },
-    { id: 2, name: 'Science Test', dueDate: '2023-10-15' },
+    { id: 1, title: 'English Writing', dueDate: '2023-10-10' },
+    { id: 2, title: 'English Listening', dueDate: '2023-10-15' },
 ];
 
 const gradesReceived = [
-    { id: 1, name: 'History Test', grade: 'A' },
-    { id: 2, name: 'Geography Test', grade: 'B+' },
+    { id: 1, title: 'Elective Exam Web', grade: 'A' },
+    { id: 2, title: 'Dutch Listening', grade: 'B+' },
 ];
 
 const testsInProgress = [
-    { id: 1, name: 'English Test', progress: 50 },
-    { id: 2, name: 'Physics Test', progress: 75 },
+    { id: 1, title: 'Math', progress: 50 },
+    { id: 2, title: 'Dutch Writing', progress: 75 },
 ];
 
-const allTests = [
-    { id: 1, name: 'Math Test', status: 'To Do', dueDate: '2023-10-10' },
-    { id: 2, name: 'Science Test', status: 'To Do', dueDate: '2023-10-15' },
-    { id: 3, name: 'History Test', status: 'Completed', grade: 'A' },
-    { id: 4, name: 'Geography Test', status: 'Completed', grade: 'B+' },
-    { id: 5, name: 'English Test', status: 'In Progress', progress: 50 },
-    { id: 6, name: 'Physics Test', status: 'In Progress', progress: 75 },
-];
+const allTests = ref([
+    { id: 1, title: 'English Writing', status: 'To Do', dueDate: '2023-10-10' },
+    { id: 2, title: 'English Listening', status: 'To Do', dueDate: '2023-10-15' },
+    { id: 3, title: 'Elective Exam Web', status: 'Completed', grade: 'A' },
+    { id: 4, title: 'Dutch Listening', status: 'Completed', grade: 'B+' },
+    { id: 5, title: 'Math', status: 'In Progress', progress: 50 },
+    { id: 6, title: 'Dutch Writing', status: 'Planned' },
+]);
+
+const sortColumn = ref('');
+const sortOrder = ref('asc');
+
+const sortTable = (column) => {
+    if (sortColumn.value === column) {
+        sortOrder.value = sortOrder.value === 'asc' ? 'desc' : 'asc';
+    } else {
+        sortColumn.value = column;
+        sortOrder.value = 'asc';
+    }
+
+    allTests.value.sort((a, b) => {
+        let result = 0;
+        if (a[column] < b[column]) {
+            result = -1;
+        } else if (a[column] > b[column]) {
+            result = 1;
+        }
+        return sortOrder.value === 'asc' ? result : -result;
+    });
+};
 </script>
 
 <template>
@@ -32,7 +56,7 @@ const allTests = [
             <h2 class="text-xl font-bold mb-2">Tests to be done</h2>
             <ul>
                 <li v-for="test in testsToDo" :key="test.id" class="mb-1">
-                    {{ test.name }} - Due: {{ test.dueDate }}
+                    {{ test.title }} - Due: {{ test.dueDate }}
                 </li>
             </ul>
         </div>
@@ -42,7 +66,7 @@ const allTests = [
             <h2 class="text-xl font-bold mb-2">Grades received</h2>
             <ul>
                 <li v-for="grade in gradesReceived" :key="grade.id" class="mb-1">
-                    {{ grade.name }} - Grade: {{ grade.grade }}
+                    {{ grade.title }} - Grade: {{ grade.grade }}
                 </li>
             </ul>
         </div>
@@ -52,7 +76,7 @@ const allTests = [
             <h2 class="text-xl font-bold mb-2">Tests in progress</h2>
             <ul>
                 <li v-for="test in testsInProgress" :key="test.id" class="mb-1">
-                    {{ test.name }} - Progress:
+                    {{ test.title }} - Progress:
                     <mdui-linear-progress :value="test.progress / 100"></mdui-linear-progress>
                 </li>
             </ul>
@@ -66,9 +90,13 @@ const allTests = [
             <table class="min-w-full divide-y">
                 <thead>
                     <tr>
-                        <th class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Test Name
+                        <th @click="sortTable('title')"
+                            class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider cursor-pointer">
+                            Test Title
                         </th>
-                        <th class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Status
+                        <th @click="sortTable('status')"
+                            class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider cursor-pointer">
+                            Status
                         </th>
                         <th class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Details
                         </th>
@@ -76,12 +104,13 @@ const allTests = [
                 </thead>
                 <tbody class="divide-y">
                     <tr v-for="test in allTests" :key="test.id">
-                        <td class="px-6 py-4 whitespace-nowrap">{{ test.name }}</td>
+                        <td class="px-6 py-4 whitespace-nowrap">{{ test.title }}</td>
                         <td class="px-6 py-4 whitespace-nowrap">{{ test.status }}</td>
                         <td class="px-6 py-4 whitespace-nowrap">
                             <span v-if="test.status === 'To Do'">Due: {{ test.dueDate }}</span>
                             <span v-if="test.status === 'Completed'">Grade: {{ test.grade }}</span>
                             <span v-if="test.status === 'In Progress'">Progress: {{ test.progress }}%</span>
+                            <span v-if="test.status === 'Planned'">Planned</span>
                         </td>
                     </tr>
                 </tbody>

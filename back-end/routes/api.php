@@ -104,3 +104,6 @@ Route::middleware('auth:sanctum')->delete('/exams/{examId}', function ($examId) 
 // Route::get('/user', function (Request $request) {
 //     return $request->user();
 // })->middleware('auth:sanctum');
+Route::middleware('auth:sanctum')->post('/{item}', function (Request $request, $item) use ($controller) {
+    return $controller->postItem($request, $item);
+})->where('item', implode('|', $controller->getItems()));

@@ -83,7 +83,7 @@ export default {
             </mdui-card>
             <mdui-card clickable @click="openAddTeacherDialog()"
                 class="p-4 rounded-lg bg-[#24242e] flex items-center justify-center device-card border-2 border-dashed border-[#4a4a5e]">
-                <i class="fa-solid fa-plus text-2xl"></i>
+                <i class="material-symbols-outlined text-2xl">add</i>
             </mdui-card>
         </div>
 
