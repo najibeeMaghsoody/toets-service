@@ -12,7 +12,7 @@ Back-End is located in folder "back-end"
 Front-End is located in folder "front-end"
 
 # Clone the GitHub to get started!
-Glone the GitHub via [GitHub Desktop](https://github.com/apps/desktop) or via this simple command in the terminal: `git clone https://github.com/ROC-A12/tid21-42-coen-dominic-luuk-najibee.git`
+Clone the GitHub via [GitHub Desktop](https://github.com/apps/desktop) or via this simple command in the terminal: `git clone https://github.com/ROC-A12/tid21-42-coen-dominic-luuk-najibee.git`
 
 # Getting started with Front-End
 1. Open the project in VS Code (or any other IDE like PHPStorm, WebStorm, etc.)
@@ -22,5 +22,4 @@ Glone the GitHub via [GitHub Desktop](https://github.com/apps/desktop) or via th
 5. You are ready to go!
 
 # Getting started with Back-End
-after cloning this project you need to run the command: `composer install` 
-then you can run `php artisan serve` in order to run the backend, 
+After cloning this project you need to run the command: `composer install` in the back-end folder. Also run `npm install` to install necessary node packages. Then you can run `php artisan serve` and `npm run dev` in order to run the Back-End.
