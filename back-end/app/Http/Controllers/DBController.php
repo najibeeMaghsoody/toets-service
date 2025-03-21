@@ -10,12 +10,16 @@ use Illuminate\Support\Facades\Auth;
 
 use App\Models\User;
 use App\Models\Exam;
+use App\Models\Question;
+use App\Models\AnswerOption;
 
 class DBController extends Controller
 {
     private $items = [
         'users',
         'exams',
+        'questions',
+        'answers',
 
     ];
 
@@ -64,6 +68,22 @@ class DBController extends Controller
         }
 
         return response()->json($result);
+    }
+
+    public function updateItem(Request $request, $item, $id)
+    {
+        if ($item === 'exams') {
+            $model = Exam::findOrFail($id);
+        } elseif ($item === 'questions') {
+            $model = Question::findOrFail($id);
+        } elseif ($item === 'answers') {
+            $model = AnswerOption::findOrFail($id);
+        } else {
+            return response()->json(['error' => 'Invalid item type'], 400);
+        }
+
+        $model->update($request->all());
+        return response()->json($model);
     }
 
     public function register(Request $request) {

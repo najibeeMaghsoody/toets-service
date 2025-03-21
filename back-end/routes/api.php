@@ -8,6 +8,8 @@ use Illuminate\Support\Facades\DB;
 use App\Http\Controllers\DBController;
 use App\Models\User;
 use App\Models\Exam;
+use App\Models\Question;
+use App\Models\AnswerOption;
 
 $controller = new DBController();
 $item = $controller->getItems();
@@ -55,6 +57,49 @@ Route::post('/register', function (Request $request) use ($controller) {
 Route::middleware('auth:sanctum')->get('/{item}/{id?}', function (Request $request, $item, $id = null) use ($controller) {
     return $controller->getItem($request, $item, $id);
 })->where('item', implode('|', $controller->getItems()));
+
+Route::middleware('auth:sanctum')->get('/exams', function () {
+    $exams = Exam::all();
+    return response()->json($exams);
+});
+
+Route::middleware('auth:sanctum')->get('/exams/{examId}/questions', function ($examId) {
+    $questions = Question::where('exam_id', $examId)->get();
+    return response()->json($questions);
+});
+
+Route::middleware('auth:sanctum')->get('/questions/{questionId}/answers', function ($questionId) {
+    $answers = AnswerOption::where('question_id', $questionId)->get();
+    return response()->json($answers);
+});
+
+Route::middleware('auth:sanctum')->put('/exams/{examId}', function (Request $request, $examId) {
+    $exam = Exam::findOrFail($examId);
+    $exam->update($request->all());
+    return response()->json($exam);
+});
+
+Route::middleware('auth:sanctum')->put('/questions/{questionId}', function (Request $request, $questionId) {
+    $question = Question::findOrFail($questionId);
+    $question->update($request->all());
+    return response()->json($question);
+});
+
+Route::middleware('auth:sanctum')->put('/answers/{answerId}', function (Request $request, $answerId) {
+    $answer = AnswerOption::findOrFail($answerId);
+    $answer->update($request->all());
+    return response()->json($answer);
+});
+
+Route::middleware('auth:sanctum')->delete('/exams/{examId}', function ($examId) {
+    $exam = Exam::findOrFail($examId);
+    $exam->questions()->each(function ($question) {
+        $question->answers()->delete();
+        $question->delete();
+    });
+    $exam->delete();
+    return response()->json(['message' => 'Exam and related questions and answers deleted successfully']);
+});
 
 // Route::get('/user', function (Request $request) {
 //     return $request->user();

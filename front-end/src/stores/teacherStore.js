@@ -26,6 +26,102 @@ export const useTeacherStore = defineStore("teacherStore", {
                 this.permissionDenied = true;
                 console.error("Error fetching exams:", error);
             }
+        },
+        async fetchExamQuestions(examId) {
+            try {
+                const response = await axios.get(
+                    `${import.meta.env.VITE_API_URL}/api/exams/${examId}/questions`,
+                    {
+                        headers: {
+                            Authorization: `Bearer ${this.token}`,
+                        },
+                    }
+                );
+                return response.data;
+            } catch (error) {
+                console.error("Error fetching exam questions:", error);
+                throw error;
+            }
+        },
+        async fetchQuestionAnswers(questionId) {
+            try {
+                const response = await axios.get(
+                    `${import.meta.env.VITE_API_URL}/api/questions/${questionId}/answers`,
+                    {
+                        headers: {
+                            Authorization: `Bearer ${this.token}`,
+                        },
+                    }
+                );
+                return response.data;
+            } catch (error) {
+                console.error("Error fetching question answers:", error);
+                throw error;
+            }
+        },
+        async updateExam(examId, examData) {
+            try {
+                await axios.put(
+                    `${import.meta.env.VITE_API_URL}/api/exams/${examId}`,
+                    examData,
+                    {
+                        headers: {
+                            Authorization: `Bearer ${this.token}`,
+                        },
+                    }
+                );
+            } catch (error) {
+                console.error("Error updating exam:", error);
+                throw error;
+            }
+        },
+        async updateQuestion(questionId, questionData) {
+            try {
+                await axios.put(
+                    `${import.meta.env.VITE_API_URL}/api/questions/${questionId}`,
+                    questionData,
+                    {
+                        headers: {
+                            Authorization: `Bearer ${this.token}`,
+                        },
+                    }
+                );
+            } catch (error) {
+                console.error("Error updating question:", error);
+                throw error;
+            }
+        },
+        async updateAnswer(answerId, answerData) {
+            try {
+                await axios.put(
+                    `${import.meta.env.VITE_API_URL}/api/answers/${answerId}`,
+                    answerData,
+                    {
+                        headers: {
+                            Authorization: `Bearer ${this.token}`,
+                        },
+                    }
+                );
+            } catch (error) {
+                console.error("Error updating answer:", error);
+                throw error;
+            }
+        },
+        async deleteExam(examId) {
+            try {
+                await axios.delete(
+                    `${import.meta.env.VITE_API_URL}/api/exams/${examId}`,
+                    {
+                        headers: {
+                            Authorization: `Bearer ${this.token}`,
+                        },
+                    }
+                );
+                this.exams = this.exams.filter(exam => exam.id !== examId);
+            } catch (error) {
+                console.error("Error deleting exam:", error);
+                throw error;
+            }
         }
     }
 });
