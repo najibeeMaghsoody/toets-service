@@ -84,6 +84,7 @@ class DBController extends Controller
 
         $model->update($request->all());
         return response()->json($model);
+    }
     public function postItem(Request $request, $item)
     {
         try {
