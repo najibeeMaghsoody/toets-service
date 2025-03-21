@@ -29,10 +29,13 @@ onMounted(() => {
 <template>
     <mdui-navigation-rail divider alignment="center" contained :value="route.path">
         <mdui-navigation-rail-item value="/" @click="navigateTo('/')">
-            <span slot="icon" class="material-symbols-outlined">home</span>
+            <span slot="icon" class="material-symbols-outlined">dashboard</span>
             <span slot="active-icon" class="material-symbols-outlined"
-                style="font-variation-settings: 'FILL' 1;">home</span>
-            Home
+                style="font-variation-settings: 'FILL' 1;">dashboard</span>
+            Dashboard
+        </mdui-navigation-rail-item>
+        <mdui-navigation-rail-item value="/student/exams" @click="navigateTo('/student/exams')">
+            
         </mdui-navigation-rail-item>
         <mdui-navigation-rail-item value="/teachers" @click="navigateTo('/teachers')" v-if="permission === 'admin'">
             <span slot="icon" class="material-symbols-outlined">school</span>
@@ -40,7 +43,7 @@ onMounted(() => {
                 style="font-variation-settings: 'FILL' 1;">school</span>
             Teachers
         </mdui-navigation-rail-item>
-        <mdui-navigation-rail-item value="/exams" @click="navigateTo('/exams')" v-if="permission === 'teacher'">
+        <mdui-navigation-rail-item value="/teacher/exams" @click="navigateTo('/exams')" v-if="permission === 'teacher'">
             <span slot="icon" class="material-symbols-outlined">assignment</span>
             <span slot="active-icon" class="material-symbols-outlined"
                 style="font-variation-settings: 'FILL' 1;">assignment</span>
