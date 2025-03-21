@@ -34,8 +34,10 @@ onMounted(() => {
                 style="font-variation-settings: 'FILL' 1;">dashboard</span>
             Dashboard
         </mdui-navigation-rail-item>
-        <mdui-navigation-rail-item value="/student/exams" @click="navigateTo('/student/exams')">
-            
+        <mdui-navigation-rail-item value="/student/exams" @click="navigateTo('/student/exams')" v-if="permission === 'student'">
+            <span slot="icon" class="material-symbols-outlined">quiz</span>
+            <span slot="active-icon" class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">quiz</span>
+            Exams
         </mdui-navigation-rail-item>
         <mdui-navigation-rail-item value="/teachers" @click="navigateTo('/teachers')" v-if="permission === 'admin'">
             <span slot="icon" class="material-symbols-outlined">school</span>
