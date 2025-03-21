@@ -54,11 +54,11 @@ const sortTable = (column) => {
         <!-- Tests to be done -->
         <div variant="outlined" class="p-4 shadow-md bg-[--md-sys-color-surface-container] rounded-xl">
             <h2 class="text-xl font-bold mb-2">Tests to be done</h2>
-            <ul>
-                <li v-for="test in testsToDo" :key="test.id" class="mb-1">
-                    {{ test.title }} - Due: {{ test.dueDate }}
-                </li>
-            </ul>
+            <div v-for="test in testsToDo" :key="test.id"
+                class="p-4 pt-8 pb-8 mb-4 shadow-md bg-[--md-sys-color-surface-container-highest] rounded-xl flex justify-between items-center">
+                <p class="text-lg">{{ test.title }}</p>
+                <p class="text-base font-bold">Due: {{ test.dueDate }}</p>
+            </div>
         </div>
 
         <!-- Grades received -->
