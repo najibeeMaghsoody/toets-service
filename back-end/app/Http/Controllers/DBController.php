@@ -66,6 +66,42 @@ class DBController extends Controller
         return response()->json($result);
     }
 
+    public function postItem(Request $request, $item)
+    {
+        try {
+            $user = Auth::user();
+            if (!$user) {
+                return response()->json(['success' => false, 'message' => 'Unauthorized'], 403);
+            }
+
+            $data = $request->all();
+
+            // Add validation and additional processing based on item type
+            switch ($item) {
+                case 'users':
+                    if ($user->permissions !== 'admin') {
+                        return response()->json(['success' => false, 'message' => 'Unauthorized'], 403);
+                    }
+                    $request->validate([
+                        'name' => 'required|string|max:45',
+                        'email' => 'required|email:rfc|unique:users,email',
+                        'password' => 'required|string|min:6',
+                    ]);
+                    $data['permissions'] = $request->input('permissions', 'teacher');
+                    $data['password'] = Hash::make($data['password']);
+                    break;
+                
+            }
+
+            $id = DB::table($item)->insertGetId($data);
+            $newItem = DB::table($item)->where('id', $id)->first();
+            return response()->json(['success' => true, 'id' => $id, 'item' => $newItem], 200);
+        } catch (\Exception $e) {
+            Log::error('Failed to add item: ' . $e->getMessage());
+            return response()->json(['success' => false, 'error' => 'Failed to add item', 'message' => $e->getMessage()], 500);
+        }
+    }
+
     public function register(Request $request) {
         try {
             // Validate the incoming request with stronger email validation

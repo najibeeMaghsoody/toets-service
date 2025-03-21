@@ -56,6 +56,6 @@ Route::middleware('auth:sanctum')->get('/{item}/{id?}', function (Request $reque
     return $controller->getItem($request, $item, $id);
 })->where('item', implode('|', $controller->getItems()));
 
-// Route::get('/user', function (Request $request) {
-//     return $request->user();
-// })->middleware('auth:sanctum');
+Route::middleware('auth:sanctum')->post('/{item}', function (Request $request, $item) use ($controller) {
+    return $controller->postItem($request, $item);
+})->where('item', implode('|', $controller->getItems()));

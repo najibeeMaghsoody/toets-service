@@ -1,12 +1,18 @@
 <template>
-    <mdui-dialog class="add-teachers-dialog" headline="Add New Building" close-on-overlay-click
+    <mdui-dialog class="add-teachers-dialog" headline="Add New Teacher" close-on-overlay-click
         :open="isAddTeacherdialogOpen">
         <form @submit.prevent="submitForm">
             <div class="mdui-textfield">
-                <mdui-text-field v-model="newTeacherName" label="Building Name" required />
+                <mdui-text-field v-model="newTeacherName" label="Teacher Name" required />
+            </div>
+            <div class="mdui-textfield">
+                <mdui-text-field label="Teacher mail" v-model="newTeacherEmail" required />
+            </div>
+            <div class="mdui-textfield">
+                <mdui-text-field v-model="newTeacherPassword" type="password" label="Teacher password" required />
             </div>
 
-            <mdui-button slot="action" @click="closeDialog" class="mt-5 mr-5">Close</mdui-button>
+            <mdui-button slot="action" @click="closeAddTeacherDialog" class="mt-5 mr-5">Close</mdui-button>
             <mdui-button slot="action" type="submit" class="mt-5 ml-10">Submit</mdui-button>
         </form>
     </mdui-dialog>
@@ -26,6 +32,8 @@ const snackbar = ref(null);
 const { isAddTeacherdialogOpen } = storeToRefs(dialogStore);
 
 const newTeacherName = ref('');
+const newTeacherPassword = ref('');
+const newTeacherEmail = ref('');
 
 const closeAddTeacherDialog = () => {
     dialogStore.closeAddTeacherDialog();
@@ -37,11 +45,16 @@ const openSnackbar = () => {
 
 const submitForm = async () => {
     try {
-        const response = await adminStore.addBuilding(newBuildingName.value);
+        const response = await adminStore.addTeacher({
+            name: newTeacherName.value,
+            email: newTeacherEmail.value,
+            password: newTeacherPassword.value,
+        });
         if (response.data.success) {
-            emit('building-added', response.data.building);
-            closeDialog();
-            newBuildingName.value = '';
+            closeAddTeacherDialog();
+            newTeacherName.value = '';
+            newTeacherEmail.value = '';
+            newTeacherPassword.value = '';
             openSnackbar();
         }
     } catch (error) {
