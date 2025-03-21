@@ -12,7 +12,10 @@ Back-End is located in folder "back-end"
 Front-End is located in folder "front-end"
 
 # Clone the GitHub to get started!
-Clone the GitHub via [GitHub Desktop](https://github.com/apps/desktop) or via this simple command in the terminal: `git clone https://github.com/ROC-A12/tid21-42-coen-dominic-luuk-najibee.git`
+There are a few ways to clone this repo.
+- Via GitHub desktop (for the ones unfamiliar with the terminal)
+- Via this [Git](https://git-scm.com/) command (requires git to be installed): `git clone https://github.com/ROC-A12/tid21-42-coen-dominic-luuk-najibee.git`
+- Via [GitHub CL](https://cli.github.com/) with this command: `gh repo clone ROC-A12/tid21-42-coen-dominic-luuk-najibee`
 
 # Getting started with Front-End
 1. Open the project in VS Code (or any other IDE like PHPStorm, WebStorm, etc.)
