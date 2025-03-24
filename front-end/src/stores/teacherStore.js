@@ -78,7 +78,7 @@ export const useTeacherStore = defineStore("teacherStore", {
         async updateQuestion(questionId, questionData) {
             try {
                 await axios.put(
-                    `${import.meta.env.VITE_API_URL}/api/exams/questions/${questionId}`,
+                    `${import.meta.env.VITE_API_URL}/api/questions/${questionId}`,
                     questionData,
                     {
                         headers: {
