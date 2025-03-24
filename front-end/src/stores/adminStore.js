@@ -13,7 +13,6 @@ export const useAdminStore = defineStore("apiStore", {
     actions: {
         // Buildings
         async fetchTeachers() {
-            console.log(this.token)
             try {
                 const response = await axios.get(
                     import.meta.env.VITE_API_URL + "/api/users?filter[permissions]=teacher",
@@ -41,6 +40,19 @@ export const useAdminStore = defineStore("apiStore", {
             } catch (error) {
                 console.error("Error adding teacher:", error);
             }
-        }
+        },
+        async deleteTeacherApi(id) {
+            try {
+                const response = await axios.delete(import.meta.env.VITE_API_URL + `/api/users/${id}`, {
+                    headers: {
+                        Authorization: `Bearer ${this.token}`,
+                    },
+                });
+                this.fetchTeachers();
+                return response;
+            } catch (error) {
+                console.error("Error deleting teacher:", error);
+            }
+        },
     },
 });

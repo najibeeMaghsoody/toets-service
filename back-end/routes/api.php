@@ -117,3 +117,7 @@ Route::middleware('auth:sanctum')->post('/answers', function (Request $request) 
 Route::middleware('auth:sanctum')->post('/{item}', function (Request $request, $item) use ($controller) {
     return $controller->postItem($request, $item);
 })->where('item', implode('|', $controller->getItems()));
+
+Route::middleware('auth:sanctum')->delete('/{item}/{id}', function (Request $request, $item, $id) use ($controller) {
+    return $controller->deleteItem($request, $item, $id);
+})->where('item', implode('|', $controller->getItems()));

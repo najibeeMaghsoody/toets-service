@@ -1,7 +1,7 @@
 <template>
     <mdui-dialog class="add-teachers-dialog" headline="Add New Teacher" close-on-overlay-click
         :open="isAddTeacherdialogOpen">
-        <form @submit.prevent="submitForm">
+        <form @submit.prevent="addTeacher">
             <div class="mdui-textfield">
                 <mdui-text-field v-model="newTeacherName" label="Teacher Name" required />
             </div>
@@ -17,7 +17,9 @@
         </form>
     </mdui-dialog>
 
-    <mdui-snackbar ref="snackbar" closeable>Teacher created successfully!</mdui-snackbar>
+    <mdui-snackbar ref="snackbar" closeable>
+        {{ snackbarText }}
+    </mdui-snackbar>
 </template>
 
 <script setup>
@@ -29,6 +31,7 @@ import { storeToRefs } from 'pinia';
 const adminStore = useAdminStore();
 const dialogStore = useDialogStore();
 const snackbar = ref(null);
+const snackbarText = ref('');
 const { isAddTeacherdialogOpen } = storeToRefs(dialogStore);
 
 const newTeacherName = ref('');
@@ -43,7 +46,7 @@ const openSnackbar = () => {
     snackbar.value.open = true;
 };
 
-const submitForm = async () => {
+const addTeacher = async () => {
     try {
         const response = await adminStore.addTeacher({
             name: newTeacherName.value,
@@ -55,6 +58,7 @@ const submitForm = async () => {
             newTeacherName.value = '';
             newTeacherEmail.value = '';
             newTeacherPassword.value = '';
+            snackbarText.value = 'Teacher added successfully';
             openSnackbar();
         }
     } catch (error) {

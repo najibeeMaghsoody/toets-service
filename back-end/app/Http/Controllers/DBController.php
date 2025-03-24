@@ -121,6 +121,29 @@ class DBController extends Controller
         }
     }
 
+    public function deleteItem(Request $request, $item, $id)
+    {
+        try {
+            $user = Auth::user();
+
+            if (!$user) {
+                return response()->json(['success' => false, 'message' => 'Unauthorized'], 403);
+            }
+            switch ($item) {
+                case 'users':
+                    if ($user->permissions !== 'admin') {
+                        return response()->json(['success' => false, 'message' => 'Unauthorized'], 403);
+                    }
+            }
+
+            DB::table($item)->where('id', $id)->delete();
+            return response()->json(['success' => true], 200);
+        } catch (\Exception $e) {
+            Log::error('Failed to delete item: ' . $e->getMessage());
+            return response()->json(['success' => false, 'error' => 'Failed to delete item', 'message' => $e->getMessage()], 500);
+        }
+    }
+
     public function register(Request $request) {
         try {
             // Validate the incoming request with stronger email validation

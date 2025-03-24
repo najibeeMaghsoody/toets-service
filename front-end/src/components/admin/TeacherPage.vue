@@ -2,21 +2,20 @@
 import { mapActions, mapState } from 'pinia';
 import { useAdminStore } from '@/stores/adminStore.js';
 import { useDialogStore } from '@/stores/dialogStore.js';
-import AddTeachersDialog from '@/components/admin/AddTeachersDialog.vue';
+import TeachersDialog from '@/components/admin/TeachersDialog.vue';
 import Spinner from '@/components/Spinner.vue';
 import Cookies from 'js-cookie';
 
 export default {
     components: {
-        AddTeachersDialog,
+        TeachersDialog,
         // Spinner,
     },
     data() {
         return {
-            // editingDeviceId: null,
-            // editingDeviceName: '',
-            // showEditDeviceModal: false,
             loading: true,
+            isDeleteTeacherdialogOpen: false,
+            teacherId: null,
         };
     },
     computed: {
@@ -32,13 +31,10 @@ export default {
                 snackbar.open = true;
             }
         },
-        teachers(newValue) {
-            console.log('Teachers:', newValue);
-        },
     },
     methods: {
-        ...mapActions(useAdminStore, ['fetchTeachers', ]),
-        ...mapActions(useDialogStore, ['openAddTeacherDialog', 'closeAddTeacherDialog',]),
+        ...mapActions(useAdminStore, ['fetchTeachers', 'deleteTeacherApi' ]),
+        ...mapActions(useDialogStore, ['openAddTeacherDialog', 'closeAddTeacherDialog', 'openDeleteTeacherDialog', 'closeDeleteTeacherDialog']),
         async loadTeachers() {
             try {
                 await this.fetchTeachers();
@@ -49,18 +45,28 @@ export default {
                 this.loading = false;
             }
         },
-        // async removeDevice(deviceId) {
-        //     const buildingId = sessionStorage.getItem('buildingId');
-        //     try {
-        //         await this.deleteDevice(deviceId, { building_id: buildingId });
-        //     } catch (error) {
-        //         console.error('Error deleting device:', error);
-        //         if (error.response && error.response.status === 400) {
-        //             const snackbar = document.querySelector(".apiCallFailed");
-        //             snackbar.open = true;
-        //         }
-        //     }
-        // },
+        startDeleteTeacher(teacher) {
+            this.teacherId = teacher.id;
+            console.log(this.teacherId);
+            this.openDeleteTeacherDialog();
+        },
+        async deleteTeacher() {
+            try {
+                await this.deleteTeacherApi(this.teacherId);
+                this.closeDeleteTeacherDialog();
+                this.loadTeachers();
+                this.teacherId = null;
+            } catch (error) {
+                console.error('Error deleting teacher:', error);
+            }
+        },
+        openDeleteTeacherDialog(teacher) {
+            this.teacherId = teacher.id;
+            this.isDeleteTeacherdialogOpen = true;
+        },
+        closeDeleteTeacherDialog() {
+            this.isDeleteTeacherdialogOpen = false;
+        },
     }
 };
 </script>
@@ -77,7 +83,7 @@ export default {
                     <h3>{{ teacher.name }}</h3>
                     <div>
                         <mdui-button-icon icon="edit" @click="startEditingDevice(teacher)" />
-                        <mdui-button-icon icon="delete" @click="removeDevice(teacher.id)" />
+                        <mdui-button-icon icon="delete" @click="openDeleteTeacherDialog(teacher)" />
                     </div>
                 </div>
             </mdui-card>
@@ -90,7 +96,15 @@ export default {
 
         
     </div>
-    <AddTeachersDialog />
+    <TeachersDialog />
+    <mdui-dialog class="delete-teachers-dialog" headline="Are you sure you want to delete this Teacher" close-on-overlay-click
+        :open="isDeleteTeacherdialogOpen">
+        <form @submit.prevent="deleteTeacher">
+
+            <mdui-button slot="action" @click="closeDeleteTeacherDialog" class="mt-5 mr-5">Close</mdui-button>
+            <mdui-button slot="action" type="submit" class="mt-5 ml-10">Submit</mdui-button>
+        </form>
+    </mdui-dialog>
     <mdui-snackbar class="apiCallFailed bg-red-300" closeable>❌ Failed to load Teachers</mdui-snackbar>
 </template>
 
