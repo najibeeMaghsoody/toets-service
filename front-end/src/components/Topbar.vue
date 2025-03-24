@@ -43,7 +43,7 @@ const showPopover = () => {
     right: 0;
     margin-left: 80px;
     z-index: 1000;
-    background: var(--md-sys-color-surface-container);
+    background: var(--md-sys-color-surface-container-lowest);
     border-radius: 12px;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
 }
