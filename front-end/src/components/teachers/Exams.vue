@@ -15,7 +15,7 @@ export default {
             showEditExamModal: false,
             permissionDenied: false,
             loading: true,
-            loadingQuestions: false, // Add this line
+            loadingQuestions: false,
         };
     },
     computed: {
@@ -43,6 +43,8 @@ export default {
             updateExam: 'updateExam',
             updateQuestion: 'updateQuestion',
             updateAnswer: 'updateAnswer',
+            createQuestion: 'createQuestion',
+            createAnswer: 'createAnswer',
             removeExam: 'deleteExam'
         }),
         async loadExams() {
@@ -59,7 +61,7 @@ export default {
             this.editingExamId = exam.id;
             this.editingExamName = exam.title;
             this.showEditExamModal = true;
-            this.loadingQuestions = true; // Add this line
+            this.loadingQuestions = true;
             try {
                 const questions = await this.fetchExamQuestions(exam.id);
                 for (const question of questions) {
@@ -69,7 +71,7 @@ export default {
             } catch (error) {
                 console.error('Error fetching exam questions and answers:', error);
             } finally {
-                this.loadingQuestions = false; // Add this line
+                this.loadingQuestions = false;
             }
         },
         closeEditExamModal() {
@@ -82,9 +84,18 @@ export default {
             try {
                 await this.updateExam(this.editingExamId, { title: this.editingExamName });
                 for (const question of this.editingExamQuestions) {
-                    await this.updateQuestion(question.id, { text: question.text });
+                    if (question.id) {
+                        await this.updateQuestion(question.id, { text: question.text });
+                    } else {
+                        const newQuestion = await this.createQuestion({ exam_id: this.editingExamId, text: question.text });
+                        question.id = newQuestion.id;
+                    }
                     for (const answer of question.answers) {
-                        await this.updateAnswer(answer.id, { text: answer.text, is_correct: answer.is_correct });
+                        if (answer.id) {
+                            await this.updateAnswer(answer.id, { text: answer.text, is_correct: answer.is_correct });
+                        } else {
+                            await this.createAnswer({ question_id: question.id, text: answer.text, is_correct: answer.is_correct });
+                        }
                     }
                 }
                 this.closeEditExamModal();
@@ -99,6 +110,26 @@ export default {
             } catch (error) {
                 console.error('Error deleting exam:', error);
             }
+        },
+        addQuestion() {
+            this.editingExamQuestions.push({
+                id: null,
+                text: '',
+                answers: [{ id: null, text: '', is_correct: false }]
+            });
+        },
+        addAnswer(questionIndex) {
+            this.editingExamQuestions[questionIndex].answers.push({
+                id: null,
+                text: '',
+                is_correct: false
+            });
+        },
+        removeQuestion(questionIndex) {
+            this.editingExamQuestions.splice(questionIndex, 1);
+        },
+        removeAnswer(questionIndex, answerIndex) {
+            this.editingExamQuestions[questionIndex].answers.splice(answerIndex, 1);
         }
     }
 };
@@ -130,18 +161,24 @@ export default {
                 <mdui-text-field label="Title" v-model="editingExamName" class="mb-4" />
                 <h4 class="mb-2">Questions</h4>
                 <Spinner v-if="loadingQuestions" />
-                <ul v-else> <!-- Add v-else -->
+                <ul v-else>
                     <li v-for="(question, qIndex) in editingExamQuestions" :key="question.id" class="mb-4">
+                        <h5>Question {{ qIndex + 1 }}</h5>
                         <mdui-text-field label="Question" v-model="question.text" class="mb-2" />
                         <ul>
                             <li v-for="(answer, aIndex) in question.answers" :key="answer.id" class="flex items-center mb-2">
                                 <mdui-text-field label="Answer" v-model="answer.text" class="flex-1 mr-2" />
                                 <mdui-checkbox v-model="answer.is_correct">Correct</mdui-checkbox>
+                                <mdui-button-icon icon="delete" @click="removeAnswer(qIndex, aIndex)" />
                             </li>
                         </ul>
+                        <mdui-button @click="addAnswer(qIndex)">Add Answer</mdui-button>
+                        <mdui-button @click="removeQuestion(qIndex)" class="mdui-color-red">Remove Question</mdui-button>
                     </li>
                 </ul>
+                <mdui-button @click="addQuestion">Add Question</mdui-button>
             </div>
+            <hr class="border-gray-300 my-4" />
             <mdui-dialog-actions class="mt-4">
                 <mdui-button @click="closeEditExamModal" class="mr-2">Cancel</mdui-button>
                 <mdui-button @click="saveExam">Save</mdui-button>

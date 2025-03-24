@@ -101,6 +101,16 @@ Route::middleware('auth:sanctum')->delete('/exams/{examId}', function ($examId) 
     return response()->json(['message' => 'Exam and related questions and answers deleted successfully']);
 });
 
+Route::middleware('auth:sanctum')->post('/questions', function (Request $request) {
+    $question = Question::create($request->all());
+    return response()->json($question);
+});
+
+Route::middleware('auth:sanctum')->post('/answers', function (Request $request) {
+    $answer = AnswerOption::create($request->all());
+    return response()->json($answer);
+});
+
 // Route::get('/user', function (Request $request) {
 //     return $request->user();
 // })->middleware('auth:sanctum');

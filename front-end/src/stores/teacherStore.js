@@ -78,7 +78,7 @@ export const useTeacherStore = defineStore("teacherStore", {
         async updateQuestion(questionId, questionData) {
             try {
                 await axios.put(
-                    `${import.meta.env.VITE_API_URL}/api/questions/${questionId}`,
+                    `${import.meta.env.VITE_API_URL}/api/exams/questions/${questionId}`,
                     questionData,
                     {
                         headers: {
@@ -104,6 +104,40 @@ export const useTeacherStore = defineStore("teacherStore", {
                 );
             } catch (error) {
                 console.error("Error updating answer:", error);
+                throw error;
+            }
+        },
+        async createQuestion(questionData) {
+            try {
+                const response = await axios.post(
+                    `${import.meta.env.VITE_API_URL}/api/questions`,
+                    questionData,
+                    {
+                        headers: {
+                            Authorization: `Bearer ${this.token}`,
+                        },
+                    }
+                );
+                return response.data;
+            } catch (error) {
+                console.error("Error creating question:", error);
+                throw error;
+            }
+        },
+        async createAnswer(answerData) {
+            try {
+                const response = await axios.post(
+                    `${import.meta.env.VITE_API_URL}/api/answers`,
+                    answerData,
+                    {
+                        headers: {
+                            Authorization: `Bearer ${this.token}`,
+                        },
+                    }
+                );
+                return response.data;
+            } catch (error) {
+                console.error("Error creating answer:", error);
                 throw error;
             }
         },
