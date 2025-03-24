@@ -51,11 +51,13 @@ const router = createRouter({
 
 router.beforeEach((to, from, next) => {
     const isAuthenticated = !!Cookies.get("token");
-    if (to.meta.requiresAuth && !isAuthenticated) {
+    const permission = Cookies.get('permission')
+    console.log(permission)
+    if ((to.meta.requiresAuth) && (!isAuthenticated || !permission)) {
         next("/login");
     } else if (
         (to.path === "/login" || to.path === "/register") &&
-        isAuthenticated
+        (isAuthenticated && permission)
     ) {
         next("/");
     } else {

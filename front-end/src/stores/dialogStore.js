@@ -4,6 +4,7 @@ export const useDialogStore = defineStore("dialogStore", {
     id: "dialog",
     state: () => ({
         isAddTeacherdialogOpen: false,
+        isEditTeacherdialogOpen: false,
     }),
     actions: {
         openAddTeacherDialog() {
