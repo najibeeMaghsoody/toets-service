@@ -15,7 +15,12 @@ export default {
         return {
             loading: true,
             isDeleteTeacherdialogOpen: false,
+            isEditTeacherdialogOpen: false,
             teacherId: null,
+            editTeacherName: '',
+            editTeacherEmail: '',
+            editNewPassword: false,
+            editTeacherPassword: '',
         };
     },
     computed: {
@@ -33,7 +38,7 @@ export default {
         },
     },
     methods: {
-        ...mapActions(useAdminStore, ['fetchTeachers', 'deleteTeacherApi' ]),
+        ...mapActions(useAdminStore, ['fetchTeachers', 'deleteTeacherApi', 'editTeacherApi' ]),
         ...mapActions(useDialogStore, ['openAddTeacherDialog', 'closeAddTeacherDialog', 'openDeleteTeacherDialog', 'closeDeleteTeacherDialog']),
         async loadTeachers() {
             try {
@@ -67,6 +72,28 @@ export default {
         closeDeleteTeacherDialog() {
             this.isDeleteTeacherdialogOpen = false;
         },
+        openEditTeacherDialog(teacher) {
+            this.editTeacherName = teacher.name;
+            this.editTeacherEmail = teacher.email;
+            this.editTeacherPassword = '';
+            this.teacherId = teacher.id;
+            this.isEditTeacherdialogOpen = true;
+        },
+        closeEditTeacherDialog() {
+            this.isEditTeacherdialogOpen = false;
+        },
+        async editTeacher() {
+            const data = {
+                name: this.editTeacherName,
+                email: this.editTeacherEmail,
+            };
+            if (this.editNewPassword) {
+                data.password = this.editTeacherPassword;
+            }
+            await this.editTeacherApi(this.teacherId, data);
+            this.closeEditTeacherDialog();
+            this.loadTeachers();
+        },
     }
 };
 </script>
@@ -82,7 +109,7 @@ export default {
                 <div class="relative w-full flex justify-between items-center">
                     <h3>{{ teacher.name }}</h3>
                     <div>
-                        <mdui-button-icon icon="edit" @click="startEditingDevice(teacher)" />
+                        <mdui-button-icon icon="edit" @click="openEditTeacherDialog(teacher)" />
                         <mdui-button-icon icon="delete" @click="openDeleteTeacherDialog(teacher)" />
                     </div>
                 </div>
@@ -102,6 +129,30 @@ export default {
         <form @submit.prevent="deleteTeacher">
 
             <mdui-button slot="action" @click="closeDeleteTeacherDialog" class="mt-5 mr-5">Close</mdui-button>
+            <mdui-button slot="action" type="submit" class="mt-5 ml-10">Submit</mdui-button>
+        </form>
+    </mdui-dialog>
+    <mdui-dialog class="edit-teachers-dialog" headline="Edit Teacher" close-on-overlay-click
+        :open="isEditTeacherdialogOpen">
+        <form @submit.prevent="editTeacher">
+            <div class="mdui-textfield">
+                <mdui-text-field v-model="editTeacherName" label="Teacher Name" required />
+            </div>
+            <div class="mdui-textfield">
+                <mdui-text-field label="Teacher mail" v-model="editTeacherEmail" required />
+            </div>
+            <div class="mdui-checkbox">
+                <label>
+                    <input type="checkbox" v-model="editNewPassword" />
+                    <i class="mdui-checkbox-icon"></i>
+                    Set new password
+                </label>
+            </div>
+            <div class="mdui-textfield" v-if="editNewPassword">
+                <mdui-text-field v-model="editTeacherPassword" type="password" label="Teacher password" required />
+            </div>
+
+            <mdui-button slot="action" @click="closeEditTeacherDialog" class="mt-5 mr-5">Close</mdui-button>
             <mdui-button slot="action" type="submit" class="mt-5 ml-10">Submit</mdui-button>
         </form>
     </mdui-dialog>
