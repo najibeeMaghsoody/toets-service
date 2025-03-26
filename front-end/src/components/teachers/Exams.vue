@@ -83,11 +83,11 @@ export default {
         async saveExam() {
             try {
                 await this.updateExam(this.editingExamId, { title: this.editingExamName });
-                for (const question of this.editingExamQuestions) {
+                for (const [index, question] of this.editingExamQuestions.entries()) {
                     if (question.id) {
-                        await this.updateQuestion(question.id, { text: question.text });
+                        await this.updateQuestion(question.id, { text: question.text, order_index: index });
                     } else {
-                        const newQuestion = await this.createQuestion({ exam_id: this.editingExamId, text: question.text });
+                        const newQuestion = await this.createQuestion({ exam_id: this.editingExamId, text: question.text, order_index: index });
                         question.id = newQuestion.id;
                     }
                     for (const answer of question.answers) {
