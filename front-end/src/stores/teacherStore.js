@@ -110,7 +110,7 @@ export const useTeacherStore = defineStore("teacherStore", {
         async createQuestion(questionData) {
             try {
                 const response = await axios.post(
-                    `${import.meta.env.VITE_API_URL}/api/questions`,
+                    `${import.meta.env.VITE_API_URL}/api/question`,
                     questionData,
                     {
                         headers: {
@@ -154,6 +154,23 @@ export const useTeacherStore = defineStore("teacherStore", {
                 this.exams = this.exams.filter(exam => exam.id !== examId);
             } catch (error) {
                 console.error("Error deleting exam:", error);
+                throw error;
+            }
+        },
+        async createExam(examData) {
+            try {
+                const response = await axios.post(
+                    `${import.meta.env.VITE_API_URL}/api/exam`,
+                    examData,
+                    {
+                        headers: {
+                            Authorization: `Bearer ${this.token}`,
+                        },
+                    }
+                );
+                return response.data;
+            } catch (error) {
+                console.error("Error creating exam:", error);
                 throw error;
             }
         }

@@ -39,18 +39,18 @@ export default {
         },
     },
     methods: {
-        ...mapActions(useTeacherStore, {
-            fetchExams: 'fetchExams',
-            createExam: 'createExam',
-            fetchExamQuestions: 'fetchExamQuestions',
-            fetchQuestionAnswers: 'fetchQuestionAnswers',
-            updateExam: 'updateExam',
-            updateQuestion: 'updateQuestion',
-            updateAnswer: 'updateAnswer',
-            createQuestion: 'createQuestion',
-            createAnswer: 'createAnswer',
-            removeExam: 'deleteExam'
-        }),
+        ...mapActions(useTeacherStore, [
+            'fetchExams',
+            'createExam', // Ensure this is correctly mapped
+            'fetchExamQuestions',
+            'fetchQuestionAnswers',
+            'updateExam',
+            'updateQuestion',
+            'updateAnswer',
+            'createQuestion',
+            'createAnswer',
+            'deleteExam', // Ensure this is correctly mapped
+        ]),
         async loadExams() {
             try {
                 await this.fetchExams();
@@ -109,8 +109,8 @@ export default {
         },
         async deleteExamById(examId) {
             try {
-                await this.removeExam(examId);
-                this.exams = this.exams.filter(exam => exam.id !== examId);
+                await this.deleteExam(examId); // Use the mapped deleteExam method
+                await this.loadExams();
             } catch (error) {
                 console.error('Error deleting exam:', error);
             }

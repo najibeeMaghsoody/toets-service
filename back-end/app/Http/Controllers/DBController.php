@@ -111,14 +111,23 @@ class DBController extends Controller
                     $data['permissions'] = $request->input('permissions', 'teacher');
                     $data['password'] = Hash::make($data['password']);
                     break;
+
+                case 'exam':
+                    $request->validate([
+                        'title' => 'required|string|max:255',
+                        'description' => 'nullable|string',
+                    ]);
+                    $data['teacher_id'] = $user->id; // Automatically assign the logged-in teacher
+                    break;
+
                 case 'questions':
                     $data['order_index'] = Question::where('exam_id', $data['exam_id'])->max('order_index') + 1;
                     break;
 
             }
 
-            $id = DB::table($item === 'questions' ? 'question' : $item)->insertGetId($data);
-            $newItem = DB::table($item === 'questions' ? 'question' : $item)->where('id', $id)->first();
+            $id = DB::table($item)->insertGetId($data);
+            $newItem = DB::table($item)->where('id', $id)->first();
             return response()->json(['success' => true, 'id' => $id, 'item' => $newItem], 200);
         } catch (\Exception $e) {
             Log::error('Failed to add item: ' . $e->getMessage());
