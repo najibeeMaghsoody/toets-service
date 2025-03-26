@@ -17,9 +17,9 @@ class DBController extends Controller
 {
     private $items = [
         'users',
-        'exams',
+        'exam',
         'questions',
-        'answers',
+        'answeroption',
 
     ];
 
@@ -29,7 +29,7 @@ class DBController extends Controller
 
     public function getItem(Request $request, $item, $id = null)
     {
-        if ($item === 'exams') {
+        if ($item === 'exam') {
             $userId = $request->user()->id;
             $query = Exam::where('teacher_id', $userId);
         } else {
@@ -72,11 +72,11 @@ class DBController extends Controller
 
     public function updateItem(Request $request, $item, $id)
     {
-        if ($item === 'exams') {
+        if ($item === 'exam') {
             $model = Exam::findOrFail($id);
         } elseif ($item === 'questions') {
             $model = Question::findOrFail($id);
-        } elseif ($item === 'answers') {
+        } elseif ($item === 'answeroption') {
             $model = AnswerOption::findOrFail($id);
         } else {
             return response()->json(['error' => 'Invalid item type'], 400);
