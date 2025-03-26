@@ -109,15 +109,16 @@ Route::middleware('auth:sanctum')->post('/answers', function (Request $request) 
     return response()->json($answer);
 });
 
-// Route::get('/user', function (Request $request) {
-//     return $request->user();
-// })->middleware('auth:sanctum');
 Route::middleware('auth:sanctum')->post('/{item}', function (Request $request, $item) use ($controller) {
     return $controller->postItem($request, $item);
 })->where('item', implode('|', $controller->getItems()));
 
 Route::middleware('auth:sanctum')->delete('/{item}/{id}', function (Request $request, $item, $id) use ($controller) {
     return $controller->deleteItem($request, $item, $id);
+})->where('item', implode('|', $controller->getItems()));
+
+Route::middleware('auth:sanctum')->put('/{item}/{id}', function (Request $request, $item, $id) use ($controller) {
+    return $controller->updateItem($request, $item, $id);
 })->where('item', implode('|', $controller->getItems()));
 
 Route::middleware('auth:sanctum')->get('/student/{studentId}/exams', function ($studentId) {

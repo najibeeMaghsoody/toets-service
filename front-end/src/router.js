@@ -25,6 +25,12 @@ const routes = [
         meta: { requiresAuth: true },
     },
     {
+        path: "/admin/students",
+        name: "StudentsAdmin",
+        component: () => import("./components/admin/StudentPage.vue"),
+        meta: { requiresAuth: true },
+    },
+    {
         path: "/teacher/exams",
         name: "TeacherExams",
         component: () => import("./components/teachers/Exams.vue"),
