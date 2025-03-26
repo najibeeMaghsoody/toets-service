@@ -1,7 +1,9 @@
 <script setup>
 import { ref } from 'vue';
 import Cookies from 'js-cookie';
+import { useMainStore } from '@/stores/mainStore';
 
+const mainStore = useMainStore();
 const user = JSON.parse(Cookies.get('user') || '{}');
 const permission = Cookies.get('permission');
 const isPopoverVisible = ref(false);
