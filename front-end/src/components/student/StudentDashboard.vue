@@ -1,29 +1,12 @@
 <script setup>
-import { ref } from 'vue';
+import { ref, onMounted } from 'vue';
+import { useStudentStore } from '@/stores/studentStore';
 
-const testsToDo = [
-    { id: 1, title: 'English Writing', dueDate: '2023-10-10' },
-    { id: 2, title: 'English Listening', dueDate: '2023-10-15' },
-];
+const studentStore = useStudentStore();
 
-const gradesReceived = [
-    { id: 1, title: 'Elective Exam Web', grade: 'A' },
-    { id: 2, title: 'Dutch Listening', grade: 'B+' },
-];
-
-const testsInProgress = [
-    { id: 1, title: 'Math', progress: 50 },
-    { id: 2, title: 'Dutch Writing', progress: 75 },
-];
-
-const allTests = ref([
-    { id: 1, title: 'English Writing', status: 'To Do', dueDate: '2023-10-10' },
-    { id: 2, title: 'English Listening', status: 'To Do', dueDate: '2023-10-15' },
-    { id: 3, title: 'Elective Exam Web', status: 'Completed', grade: 'A' },
-    { id: 4, title: 'Dutch Listening', status: 'Completed', grade: 'B+' },
-    { id: 5, title: 'Math', status: 'In Progress', progress: 50 },
-    { id: 6, title: 'Dutch Writing', status: 'Planned' },
-]);
+onMounted(() => {
+    studentStore.fetchExams();
+});
 
 const sortColumn = ref('');
 const sortOrder = ref('asc');
@@ -36,7 +19,7 @@ const sortTable = (column) => {
         sortOrder.value = 'asc';
     }
 
-    allTests.value.sort((a, b) => {
+    studentStore.exams.sort((a, b) => {
         let result = 0;
         if (a[column] < b[column]) {
             result = -1;
@@ -54,10 +37,10 @@ const sortTable = (column) => {
         <!-- Tests to be done -->
         <div variant="outlined" class="p-4 shadow-md bg-[--md-sys-color-surface-container] rounded-xl">
             <h2 class="text-xl font-bold mb-2">Tests to be done</h2>
-            <div v-for="test in testsToDo" :key="test.id"
+            <div v-for="test in studentStore.exams.filter(exam => exam.status === 'To do')" :key="test.id"
                 class="p-4 pt-8 pb-8 mb-4 shadow-md bg-[--md-sys-color-surface-container-highest] rounded-xl flex justify-between items-center">
                 <p class="text-lg">{{ test.title }}</p>
-                <p class="text-base font-bold">Due: {{ test.dueDate }}</p>
+                <p class="text-base font-bold">Due: {{ test.start_time }}</p>
             </div>
         </div>
 
@@ -65,7 +48,8 @@ const sortTable = (column) => {
         <div variant="outlined" class="p-4 shadow-md bg-[--md-sys-color-surface-container] rounded-xl">
             <h2 class="text-xl font-bold mb-2">Grades received</h2>
             <ul>
-                <li v-for="grade in gradesReceived" :key="grade.id" class="mb-1">
+                <li v-for="grade in studentStore.exams.filter(exam => exam.status === 'Finished')" :key="grade.id"
+                    class="mb-1">
                     {{ grade.title }} - Grade: {{ grade.grade }}
                 </li>
             </ul>
@@ -75,7 +59,8 @@ const sortTable = (column) => {
         <div variant="outlined" class="p-4 shadow-md bg-[--md-sys-color-surface-container] rounded-xl">
             <h2 class="text-xl font-bold mb-2">Tests in progress</h2>
             <ul>
-                <li v-for="test in testsInProgress" :key="test.id" class="mb-1">
+                <li v-for="test in studentStore.exams.filter(exam => exam.status === 'In progress')" :key="test.id"
+                    class="mb-1">
                     {{ test.title }} - Progress:
                     <mdui-linear-progress :value="test.progress / 100"></mdui-linear-progress>
                 </li>
@@ -103,13 +88,13 @@ const sortTable = (column) => {
                     </tr>
                 </thead>
                 <tbody class="divide-y">
-                    <tr v-for="test in allTests" :key="test.id">
+                    <tr v-for="test in studentStore.exams" :key="test.id">
                         <td class="px-6 py-4 whitespace-nowrap">{{ test.title }}</td>
                         <td class="px-6 py-4 whitespace-nowrap">{{ test.status }}</td>
                         <td class="px-6 py-4 whitespace-nowrap">
-                            <span v-if="test.status === 'To Do'">Due: {{ test.dueDate }}</span>
-                            <span v-if="test.status === 'Completed'">Grade: {{ test.grade }}</span>
-                            <span v-if="test.status === 'In Progress'">Progress: {{ test.progress }}%</span>
+                            <span v-if="test.status === 'To do'">Due: {{ test.start_time }}</span>
+                            <span v-if="test.status === 'Finished'">Grade: {{ test.grade }}</span>
+                            <span v-if="test.status === 'In progress'">Progress: {{ test.progress }}%</span>
                             <span v-if="test.status === 'Planned'">Planned</span>
                         </td>
                     </tr>
