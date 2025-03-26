@@ -78,6 +78,8 @@ class DBController extends Controller
             $model = Question::findOrFail($id);
         } elseif ($item === 'answeroption') {
             $model = AnswerOption::findOrFail($id);
+        } elseif ($item === 'users') {
+            $model = User::findOrFail($id);
         } else {
             return response()->json(['error' => 'Invalid item type'], 400);
         }

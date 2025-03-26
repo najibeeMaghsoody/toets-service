@@ -40,10 +40,16 @@ onMounted(() => {
             Exams
         </mdui-navigation-rail-item>
         <mdui-navigation-rail-item value="/teachers" @click="navigateTo('/teachers')" v-if="permission === 'admin'">
+            <span slot="icon" class="material-symbols-outlined">menu_book</span>
+            <span slot="active-icon" class="material-symbols-outlined"
+                style="font-variation-settings: 'FILL' 1;">menu_book</span>
+            Teachers
+        </mdui-navigation-rail-item>
+        <mdui-navigation-rail-item value="/admin/students" @click="navigateTo('/admin/students')" v-if="permission === 'admin'">
             <span slot="icon" class="material-symbols-outlined">school</span>
             <span slot="active-icon" class="material-symbols-outlined"
                 style="font-variation-settings: 'FILL' 1;">school</span>
-            Teachers
+            Students
         </mdui-navigation-rail-item>
         <mdui-navigation-rail-item value="/teacher/exams" @click="navigateTo('teacher/exams')" v-if="permission === 'teacher'">
             <span slot="icon" class="material-symbols-outlined">assignment</span>

@@ -5,6 +5,7 @@ import Cookies from "js-cookie";
 export const useAdminStore = defineStore("apiStore", {
     state: () => ({
         teachers: [],
+        students: [],
         permissionDenied: false,
     }),
     getters: {
@@ -30,6 +31,7 @@ export const useAdminStore = defineStore("apiStore", {
         },
         async addTeacher(data) {
             try {
+                data['permissions'] = 'teacher';
                 const response = await axios.post(import.meta.env.VITE_API_URL + "/api/users", data, {
                     headers: {
                         Authorization: `Bearer ${this.token}`,
@@ -38,6 +40,7 @@ export const useAdminStore = defineStore("apiStore", {
                 this.fetchTeachers();
                 return response;
             } catch (error) {
+                this.permissionDenied = true;
                 console.error("Error adding teacher:", error);
             }
         },
@@ -51,6 +54,80 @@ export const useAdminStore = defineStore("apiStore", {
                 this.fetchTeachers();
                 return response;
             } catch (error) {
+                this.permissionDenied = true;
+                console.error("Error deleting teacher:", error);
+            }
+        },
+        async editTeacherApi(id, data) {
+            try {
+                const response = await axios.put(import.meta.env.VITE_API_URL + `/api/users/${id}`, data, {
+                    headers: {
+                        Authorization: `Bearer ${this.token}`,
+                    },
+                });
+                this.fetchTeachers();
+                return response;
+            } catch (error) {
+                this.permissionDenied = true;
+                console.error("Error editing teacher:", error);
+            }
+        },
+        async addStudent(data) {
+            try {
+                data['permissions'] = 'student';
+                const response = await axios.post(import.meta.env.VITE_API_URL + "/api/users", data, {
+                    headers: {
+                        Authorization: `Bearer ${this.token}`,
+                    },
+                });
+                this.fetchStudents();
+                return response;
+            } catch (error) {
+                this.permissionDenied = true;
+                console.error("Error adding student:", error);
+            }
+        },
+        async fetchStudents() {
+            try {
+                const response = await axios.get(
+                    import.meta.env.VITE_API_URL + "/api/users?filter[permissions]=student",
+                    {
+                        headers: {
+                            Authorization: `Bearer ${this.token}`,
+                        },
+                    }
+                );
+                this.students = response.data.rows;
+            } catch (error) {
+                this.permissionDenied = true;
+                console.error("Error fetching students:", error);
+            }
+        },
+        async editStudentApi(id, data) {
+            try {
+                const response = await axios.put(import.meta.env.VITE_API_URL + `/api/users/${id}`, data, {
+                    headers: {
+                        Authorization: `Bearer ${this.token}`,
+                    },
+                });
+                this.fetchStudents();
+                return response;
+            } catch (error) {
+                this.permissionDenied = true;
+                console.error("Error editing students:", error);
+            }
+        },
+        async deleteStudentApi(id) {
+            try {
+                const response = await axios.delete(import.meta.env.VITE_API_URL + `/api/users/${id}`, {
+                    headers: {
+                        Authorization: `Bearer ${this.token}`,
+                    },
+                });
+                this.fetchStudents();
+                return response;
+            } catch (error) {
+                this.permissionDenied = true;
                 console.error("Error deleting teacher:", error);
             }
         },
