@@ -31,6 +31,7 @@ export const useAdminStore = defineStore("apiStore", {
         },
         async addTeacher(data) {
             try {
+                data['permissions'] = 'teacher';
                 const response = await axios.post(import.meta.env.VITE_API_URL + "/api/users", data, {
                     headers: {
                         Authorization: `Bearer ${this.token}`,
@@ -73,11 +74,13 @@ export const useAdminStore = defineStore("apiStore", {
         },
         async addStudent(data) {
             try {
+                data['permissions'] = 'student';
                 const response = await axios.post(import.meta.env.VITE_API_URL + "/api/users", data, {
                     headers: {
                         Authorization: `Bearer ${this.token}`,
                     },
                 });
+                this.fetchStudents();
                 return response;
             } catch (error) {
                 this.permissionDenied = true;
@@ -98,6 +101,34 @@ export const useAdminStore = defineStore("apiStore", {
             } catch (error) {
                 this.permissionDenied = true;
                 console.error("Error fetching students:", error);
+            }
+        },
+        async editStudentApi(id, data) {
+            try {
+                const response = await axios.put(import.meta.env.VITE_API_URL + `/api/users/${id}`, data, {
+                    headers: {
+                        Authorization: `Bearer ${this.token}`,
+                    },
+                });
+                this.fetchStudents();
+                return response;
+            } catch (error) {
+                this.permissionDenied = true;
+                console.error("Error editing students:", error);
+            }
+        },
+        async deleteStudentApi(id) {
+            try {
+                const response = await axios.delete(import.meta.env.VITE_API_URL + `/api/users/${id}`, {
+                    headers: {
+                        Authorization: `Bearer ${this.token}`,
+                    },
+                });
+                this.fetchStudents();
+                return response;
+            } catch (error) {
+                this.permissionDenied = true;
+                console.error("Error deleting teacher:", error);
             }
         },
     },
