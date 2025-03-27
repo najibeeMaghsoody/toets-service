@@ -1,5 +1,5 @@
 <script setup>
-import { ref } from 'vue';
+import { ref, onMounted } from 'vue';
 import Cookies from 'js-cookie';
 import { useMainStore } from '@/stores/mainStore';
 
@@ -15,6 +15,16 @@ const logout = () => {
 const showPopover = () => {
     isPopoverVisible.value = !isPopoverVisible.value;
 };
+
+onMounted(() => {
+    const savedTheme = localStorage.getItem('theme');
+    if (savedTheme) {
+        mainStore.applyTheme(savedTheme);
+    } else {
+        const systemPrefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        mainStore.applyTheme(systemPrefersDark ? 'dark' : 'light');
+    }
+});
 </script>
 
 <template>
@@ -23,8 +33,12 @@ const showPopover = () => {
             Dashboard</mdui-top-app-bar-title>
         <mdui-top-app-bar-title v-if="permission === 'teacher'" class="ml-20 select-none">Teacher
             Dashboard</mdui-top-app-bar-title>
-        <mdui-top-app-bar-title v-if="permission === 'student'" class="ml-20 select-none">Student
+        <mdui-top-app-bar-title v-if="permission === 'student' && $route.path === '/'" class="select-none">Student
             Dashboard</mdui-top-app-bar-title>
+        <mdui-top-app-bar-title v-if="permission === 'student' && $route.path === '/student/exam'"
+            class="ml-20 select-none">Exam Page</mdui-top-app-bar-title>
+
+        <mdui-button-icon :icon="mainStore.isDarkMode ? 'dark_mode' : 'light_mode'" @click="mainStore.toggleDarkMode" />
         <mdui-button-icon icon="person" @click="showPopover"></mdui-button-icon>
     </mdui-top-app-bar>
 

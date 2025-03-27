@@ -131,5 +131,20 @@ export const useAdminStore = defineStore("apiStore", {
                 console.error("Error deleting teacher:", error);
             }
         },
+        async insertStudentsFromCsv(formData) {
+            try {
+                const response = await axios.post(import.meta.env.VITE_API_URL + "/api/students/import", formData, {
+                    headers: {
+                        Authorization: `Bearer ${this.token}`,
+                        'Content-Type': 'multipart/form-data',
+                    },
+                });
+                this.fetchStudents();
+                return response;
+            } catch (error) {
+                this.permissionDenied = true;
+                console.error("Error inserting students from CSV:", error);
+            }
+        },
     },
 });
