@@ -39,7 +39,7 @@ export default {
     },
     methods: {
         ...mapActions(useAdminStore, ['fetchStudents', 'deleteStudentApi', 'editStudentApi' ]),
-        ...mapActions(useDialogStore, ['openAddStudentDialog', 'closeAddStudentDialog', 'openDeleteStudentDialog', 'closeDeleteStudentDialog']),
+        ...mapActions(useDialogStore, ['openAddStudentDialog', 'closeAddStudentDialog', 'openDeleteStudentDialog', 'closeDeleteStudentDialog', 'openInsertStudentsFromCsv', 'closeInsertStudentsFromCsv']),
         async loadStudents() {
             try {
                 await this.fetchStudents();
@@ -102,6 +102,7 @@ export default {
     <NavigationRail />
     <div class="flex-1 p-6">
         <h2 class="mb-4">Students:</h2>
+        <mdui-button @click="openInsertStudentsFromCsv()">Load from csv file</mdui-button>
         <!-- <Spinner v-if="loading" /> -->
         <div class="mdui-grid gap-4 grid grid-cols-auto-fill"
             style="grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));">
@@ -119,9 +120,6 @@ export default {
                 <i class="material-symbols-outlined text-2xl">add</i>
             </mdui-card>
         </div>
-
-
-        
     </div>
     <StudentsDialog />
     <mdui-dialog class="delete-students-dialog" headline="Are you sure you want to delete this Student" close-on-overlay-click

@@ -5,6 +5,7 @@ export const useDialogStore = defineStore("dialogStore", {
     state: () => ({
         isAddTeacherdialogOpen: false,
         isAddStudentdialogOpen: false,
+        isInsertStudentsFromCsvOpen: false,
     }),
     actions: {
         openAddTeacherDialog() {
@@ -18,6 +19,12 @@ export const useDialogStore = defineStore("dialogStore", {
         },
         openAddStudentDialog() {
             this.isAddStudentdialogOpen = true;
+        },
+        openInsertStudentsFromCsv() {
+            this.isInsertStudentsFromCsvOpen = true;
+        },
+        closeInsertStudentsFromCsv() {
+            this.isInsertStudentsFromCsvOpen = false;
         },
     },
 });
