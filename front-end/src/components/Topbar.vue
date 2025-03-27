@@ -33,7 +33,7 @@ onMounted(() => {
             Dashboard</mdui-top-app-bar-title>
         <mdui-top-app-bar-title v-if="permission === 'teacher'" class="ml-20 select-none">Teacher
             Dashboard</mdui-top-app-bar-title>
-        <mdui-top-app-bar-title v-if="permission === 'student' && $route.path === '/'" class="ml-20 select-none">Student
+        <mdui-top-app-bar-title v-if="permission === 'student' && $route.path === '/'" class="select-none">Student
             Dashboard</mdui-top-app-bar-title>
         <mdui-top-app-bar-title v-if="permission === 'student' && $route.path === '/student/exam'"
             class="ml-20 select-none">Exam Page</mdui-top-app-bar-title>

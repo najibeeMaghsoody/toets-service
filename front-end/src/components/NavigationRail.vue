@@ -13,7 +13,7 @@ const permission = Cookies.get('permission');
 </script>
 
 <template>
-    <mdui-navigation-rail divider alignment="center" contained :value="route.path">
+    <mdui-navigation-rail v-if="permission !== 'student'" divider alignment="center" contained :value="route.path">
         <mdui-navigation-rail-item value="/teachers" @click="navigateTo('/teachers')" v-if="permission === 'admin'">
             <span slot="icon" class="material-symbols-outlined">menu_book</span>
             <span slot="active-icon" class="material-symbols-outlined"
