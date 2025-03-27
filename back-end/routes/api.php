@@ -79,3 +79,16 @@ Route::middleware('auth:sanctum')->put('/{item}/{id}', function (Request $reques
 Route::middleware('auth:sanctum')->delete('/{item}/{id}', function (Request $request, $item, $id) use ($controller) {
     return $controller->deleteItem($request, $item, $id);
 })->where('item', implode('|', $controller->getItems()));
+
+Route::middleware('auth:sanctum')->get('/student/{studentId}/exams', function ($studentId) {
+    $exams = DB::table('examassignment')
+        ->join('exam', 'examassignment.exam_id', '=', 'exam.id')
+        ->leftJoin('examattempt', function ($join) use ($studentId) {
+            $join->on('exam.id', '=', 'examattempt.exam_id')
+                ->where('examattempt.student_id', '=', $studentId);
+        })
+        ->where('examassignment.student_id', $studentId)
+        ->select('exam.*', 'examassignment.*', 'examattempt.*')
+        ->get();
+    return response()->json($exams);
+});
