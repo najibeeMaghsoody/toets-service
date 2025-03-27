@@ -64,6 +64,10 @@ Route::middleware('auth:sanctum')->get('/questions/{questionId}/answeroption', f
     return response()->json($answers);
 });
 
+Route::middleware('auth:sanctum')->post('/question', function (Request $request) use ($controller) {
+    return $controller->postItem($request, 'question');
+});
+
 Route::middleware('auth:sanctum')->get('/{item}/{id?}', function (Request $request, $item, $id = null) use ($controller) {
     return $controller->getItem($request, $item, $id);
 })->where('item', implode('|', $controller->getItems()));

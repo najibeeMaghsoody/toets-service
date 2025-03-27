@@ -13,9 +13,11 @@ export default {
             editingExamName: '',
             editingExamQuestions: [],
             showEditExamModal: false,
-            showAddExamModal: false, // State for Add Exam modal
-            newExamTitle: '', // State for new exam title
-            newExamDescription: '', // State for new exam description
+            showAddExamModal: false,
+            showDeleteConfirmModal: false, // State for delete confirmation modal
+            examToDelete: null, // State to track which exam to delete
+            newExamTitle: '',
+            newExamDescription: '',
             permissionDenied: false,
             loading: true,
             loadingQuestions: false,
@@ -41,7 +43,7 @@ export default {
     methods: {
         ...mapActions(useTeacherStore, [
             'fetchExams',
-            'createExam', // Ensure this is correctly mapped
+            'createExam',
             'fetchExamQuestions',
             'fetchQuestionAnswers',
             'updateExam',
@@ -49,7 +51,7 @@ export default {
             'updateAnswer',
             'createQuestion',
             'createAnswer',
-            'deleteExam', // Ensure this is correctly mapped
+            'deleteExam',
         ]),
         async loadExams() {
             try {
@@ -107,12 +109,19 @@ export default {
                 console.error('Error saving exam:', error);
             }
         },
-        async deleteExamById(examId) {
+        confirmDeleteExam(examId) {
+            this.examToDelete = examId;
+            this.showDeleteConfirmModal = true;
+        },
+        async deleteExamById() {
             try {
-                await this.deleteExam(examId); // Use the mapped deleteExam method
+                await this.deleteExam(this.examToDelete);
                 await this.loadExams();
             } catch (error) {
                 console.error('Error deleting exam:', error);
+            } finally {
+                this.showDeleteConfirmModal = false;
+                this.examToDelete = null;
             }
         },
         addQuestion() {
@@ -170,7 +179,7 @@ export default {
                     <h3>{{ exam.title }}</h3>
                     <div>
                         <mdui-button-icon icon="edit" @click="openEditExamModal(exam)" />
-                        <mdui-button-icon icon="delete" @click="deleteExamById(exam.id)" />
+                        <mdui-button-icon icon="delete" @click="confirmDeleteExam(exam.id)" />
                     </div>
                 </div>
                 <p>{{ exam.description }}</p>
@@ -224,6 +233,19 @@ export default {
             <mdui-dialog-actions class="mt-4">
                 <mdui-button @click="closeAddExamModal" class="mr-2">Cancel</mdui-button>
                 <mdui-button @click="saveNewExam">Save</mdui-button>
+            </mdui-dialog-actions>
+        </mdui-dialog>
+
+        <!-- Delete Confirmation Modal -->
+        <mdui-dialog :open="showDeleteConfirmModal" @close="() => (showDeleteConfirmModal = false)" class="m-4">
+            <div class="mdui-dialog-title">Confirm Delete</div>
+            <div class="mdui-dialog-content">
+                Are you sure you want to delete this exam?
+            </div>
+            <hr class="border-gray-300 my-4" />
+            <mdui-dialog-actions class="mt-4">
+                <mdui-button @click="() => (showDeleteConfirmModal = false)" class="mr-2">Cancel</mdui-button>
+                <mdui-button @click="deleteExamById" class="mdui-color-red">Delete</mdui-button>
             </mdui-dialog-actions>
         </mdui-dialog>
     </div>
