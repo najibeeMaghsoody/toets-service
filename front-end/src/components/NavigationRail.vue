@@ -14,6 +14,12 @@ const permission = Cookies.get('permission');
 
 <template>
     <mdui-navigation-rail v-if="permission !== 'student'" divider alignment="center" contained :value="route.path">
+        <mdui-navigation-rail-item value="/" @click="navigateTo('/')">
+            <span slot="icon" class="material-symbols-outlined">dashboard</span>
+            <span slot="active-icon" class="material-symbols-outlined"
+                style="font-variation-settings: 'FILL' 1;">dashboard</span>
+            Dashboard
+        </mdui-navigation-rail-item>
         <mdui-navigation-rail-item value="/teachers" @click="navigateTo('/teachers')" v-if="permission === 'admin'">
             <span slot="icon" class="material-symbols-outlined">menu_book</span>
             <span slot="active-icon" class="material-symbols-outlined"
@@ -45,12 +51,6 @@ const permission = Cookies.get('permission');
             <span slot="active-icon" class="material-symbols-outlined"
                 style="font-variation-settings: 'FILL' 1;">group</span>
             Groups
-        </mdui-navigation-rail-item>
-        <mdui-navigation-rail-item value="/" @click="navigateTo('/')" v-if="permission === 'student'">
-            <span slot="icon" class="material-symbols-outlined">dashboard</span>
-            <span slot="active-icon" class="material-symbols-outlined"
-                style="font-variation-settings: 'FILL' 1;">dashboard</span>
-            Dashboard
         </mdui-navigation-rail-item>
     </mdui-navigation-rail>
 </template>
