@@ -20,7 +20,7 @@ class DBController extends Controller
         'exam',
         'questions',
         'answeroption',
-
+        'user_group',
     ];
 
     public function getItems(){
