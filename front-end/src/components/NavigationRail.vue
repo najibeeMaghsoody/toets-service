@@ -40,7 +40,7 @@ onMounted(() => {
                 style="font-variation-settings: 'FILL' 1;">school</span>
             Students
         </mdui-navigation-rail-item>
-        <mdui-navigation-rail-item value="/teacher/exams" @click="navigateTo('/exams')" v-if="permission === 'teacher'">
+        <mdui-navigation-rail-item value="/teacher/exams" @click="navigateTo('teacher/exams')" v-if="permission === 'teacher'">
             <span slot="icon" class="material-symbols-outlined">assignment</span>
             <span slot="active-icon" class="material-symbols-outlined"
                 style="font-variation-settings: 'FILL' 1;">assignment</span>

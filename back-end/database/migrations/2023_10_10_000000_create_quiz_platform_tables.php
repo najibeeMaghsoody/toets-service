@@ -11,8 +11,6 @@ class CreateQuizPlatformTables extends Migration
             $table->id();
             $table->string('title');
             $table->text('description')->nullable();
-            $table->enum('status', ['Finished', 'In progress', 'Planned', 'To do'])->default('To do');
-            $table->integer('progress')->default(0);
             $table->timestamps();
             $table->foreignId('teacher_id')->constrained('users')->onDelete('cascade');
         });

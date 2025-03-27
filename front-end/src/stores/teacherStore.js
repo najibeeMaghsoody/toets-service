@@ -14,7 +14,7 @@ export const useTeacherStore = defineStore("teacherStore", {
         async fetchExams() {
             try {
                 const response = await axios.get(
-                    import.meta.env.VITE_API_URL + "/api/exams",
+                    import.meta.env.VITE_API_URL + "/api/exam",
                     {
                         headers: {
                             Authorization: `Bearer ${this.token}`,
@@ -30,7 +30,7 @@ export const useTeacherStore = defineStore("teacherStore", {
         async fetchExamQuestions(examId) {
             try {
                 const response = await axios.get(
-                    `${import.meta.env.VITE_API_URL}/api/exams/${examId}/questions`,
+                    `${import.meta.env.VITE_API_URL}/api/exam/${examId}/questions`,
                     {
                         headers: {
                             Authorization: `Bearer ${this.token}`,
@@ -46,7 +46,7 @@ export const useTeacherStore = defineStore("teacherStore", {
         async fetchQuestionAnswers(questionId) {
             try {
                 const response = await axios.get(
-                    `${import.meta.env.VITE_API_URL}/api/questions/${questionId}/answers`,
+                    `${import.meta.env.VITE_API_URL}/api/questions/${questionId}/answeroption`,
                     {
                         headers: {
                             Authorization: `Bearer ${this.token}`,
@@ -62,7 +62,7 @@ export const useTeacherStore = defineStore("teacherStore", {
         async updateExam(examId, examData) {
             try {
                 await axios.put(
-                    `${import.meta.env.VITE_API_URL}/api/exams/${examId}`,
+                    `${import.meta.env.VITE_API_URL}/api/exam/${examId}`,
                     examData,
                     {
                         headers: {
@@ -94,7 +94,7 @@ export const useTeacherStore = defineStore("teacherStore", {
         async updateAnswer(answerId, answerData) {
             try {
                 await axios.put(
-                    `${import.meta.env.VITE_API_URL}/api/answers/${answerId}`,
+                    `${import.meta.env.VITE_API_URL}/api/answeroption/${answerId}`,
                     answerData,
                     {
                         headers: {
@@ -110,7 +110,7 @@ export const useTeacherStore = defineStore("teacherStore", {
         async createQuestion(questionData) {
             try {
                 const response = await axios.post(
-                    `${import.meta.env.VITE_API_URL}/api/questions`,
+                    `${import.meta.env.VITE_API_URL}/api/question`,
                     questionData,
                     {
                         headers: {
@@ -127,7 +127,7 @@ export const useTeacherStore = defineStore("teacherStore", {
         async createAnswer(answerData) {
             try {
                 const response = await axios.post(
-                    `${import.meta.env.VITE_API_URL}/api/answers`,
+                    `${import.meta.env.VITE_API_URL}/api/answeroption`,
                     answerData,
                     {
                         headers: {
@@ -144,7 +144,7 @@ export const useTeacherStore = defineStore("teacherStore", {
         async deleteExam(examId) {
             try {
                 await axios.delete(
-                    `${import.meta.env.VITE_API_URL}/api/exams/${examId}`,
+                    `${import.meta.env.VITE_API_URL}/api/exam/${examId}`,
                     {
                         headers: {
                             Authorization: `Bearer ${this.token}`,
@@ -154,6 +154,23 @@ export const useTeacherStore = defineStore("teacherStore", {
                 this.exams = this.exams.filter(exam => exam.id !== examId);
             } catch (error) {
                 console.error("Error deleting exam:", error);
+                throw error;
+            }
+        },
+        async createExam(examData) {
+            try {
+                const response = await axios.post(
+                    `${import.meta.env.VITE_API_URL}/api/exam`,
+                    examData,
+                    {
+                        headers: {
+                            Authorization: `Bearer ${this.token}`,
+                        },
+                    }
+                );
+                return response.data;
+            } catch (error) {
+                console.error("Error creating exam:", error);
                 throw error;
             }
         }

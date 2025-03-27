@@ -13,6 +13,9 @@ export default {
             editingExamName: '',
             editingExamQuestions: [],
             showEditExamModal: false,
+            showAddExamModal: false, // State for Add Exam modal
+            newExamTitle: '', // State for new exam title
+            newExamDescription: '', // State for new exam description
             permissionDenied: false,
             loading: true,
             loadingQuestions: false,
@@ -36,17 +39,18 @@ export default {
         },
     },
     methods: {
-        ...mapActions(useTeacherStore, {
-            fetchExams: 'fetchExams',
-            fetchExamQuestions: 'fetchExamQuestions',
-            fetchQuestionAnswers: 'fetchQuestionAnswers',
-            updateExam: 'updateExam',
-            updateQuestion: 'updateQuestion',
-            updateAnswer: 'updateAnswer',
-            createQuestion: 'createQuestion',
-            createAnswer: 'createAnswer',
-            removeExam: 'deleteExam'
-        }),
+        ...mapActions(useTeacherStore, [
+            'fetchExams',
+            'createExam', // Ensure this is correctly mapped
+            'fetchExamQuestions',
+            'fetchQuestionAnswers',
+            'updateExam',
+            'updateQuestion',
+            'updateAnswer',
+            'createQuestion',
+            'createAnswer',
+            'deleteExam', // Ensure this is correctly mapped
+        ]),
         async loadExams() {
             try {
                 await this.fetchExams();
@@ -83,11 +87,11 @@ export default {
         async saveExam() {
             try {
                 await this.updateExam(this.editingExamId, { title: this.editingExamName });
-                for (const question of this.editingExamQuestions) {
+                for (const [index, question] of this.editingExamQuestions.entries()) {
                     if (question.id) {
-                        await this.updateQuestion(question.id, { text: question.text });
+                        await this.updateQuestion(question.id, { text: question.text, order_index: index });
                     } else {
-                        const newQuestion = await this.createQuestion({ exam_id: this.editingExamId, text: question.text });
+                        const newQuestion = await this.createQuestion({ exam_id: this.editingExamId, text: question.text, order_index: index });
                         question.id = newQuestion.id;
                     }
                     for (const answer of question.answers) {
@@ -105,8 +109,8 @@ export default {
         },
         async deleteExamById(examId) {
             try {
-                await this.removeExam(examId);
-                this.exams = this.exams.filter(exam => exam.id !== examId);
+                await this.deleteExam(examId); // Use the mapped deleteExam method
+                await this.loadExams();
             } catch (error) {
                 console.error('Error deleting exam:', error);
             }
@@ -130,6 +134,25 @@ export default {
         },
         removeAnswer(questionIndex, answerIndex) {
             this.editingExamQuestions[questionIndex].answers.splice(answerIndex, 1);
+        },
+        openAddExamModal() {
+            this.showAddExamModal = true;
+            this.newExamTitle = '';
+            this.newExamDescription = '';
+        },
+        closeAddExamModal() {
+            this.showAddExamModal = false;
+            this.newExamTitle = '';
+            this.newExamDescription = '';
+        },
+        async saveNewExam() {
+            try {
+                await this.createExam({ title: this.newExamTitle, description: this.newExamDescription });
+                await this.loadExams();
+                this.closeAddExamModal();
+            } catch (error) {
+                console.error('Error creating new exam:', error);
+            }
         }
     }
 };
@@ -151,6 +174,11 @@ export default {
                     </div>
                 </div>
                 <p>{{ exam.description }}</p>
+            </mdui-card>
+            <!-- Add Exam Card -->
+            <mdui-card @click="openAddExamModal" class="p-4 rounded-lg card-background select-none flex flex-col justify-center items-center border border-gray-300 cursor-pointer">
+                <span class="material-symbols-outlined text-4xl">add</span>
+                <p class="mt-2">Add Exam</p>
             </mdui-card>
         </div>
 
@@ -182,6 +210,20 @@ export default {
             <mdui-dialog-actions class="mt-4">
                 <mdui-button @click="closeEditExamModal" class="mr-2">Cancel</mdui-button>
                 <mdui-button @click="saveExam">Save</mdui-button>
+            </mdui-dialog-actions>
+        </mdui-dialog>
+
+        <!-- Add Exam Modal -->
+        <mdui-dialog :open="showAddExamModal" @close="closeAddExamModal" class="m-4">
+            <div class="mdui-dialog-title">Add New Exam</div>
+            <div class="mdui-dialog-content">
+                <mdui-text-field label="Exam Title" v-model="newExamTitle" class="mb-4" />
+                <mdui-text-field label="Description" v-model="newExamDescription" class="mb-4" />
+            </div>
+            <hr class="border-gray-300 my-4" />
+            <mdui-dialog-actions class="mt-4">
+                <mdui-button @click="closeAddExamModal" class="mr-2">Cancel</mdui-button>
+                <mdui-button @click="saveNewExam">Save</mdui-button>
             </mdui-dialog-actions>
         </mdui-dialog>
     </div>
