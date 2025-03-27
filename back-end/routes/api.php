@@ -54,6 +54,10 @@ Route::post('/register', function (Request $request) use ($controller) {
     return $controller->register($request);
 });
 
+Route::middleware('auth:sanctum')->post('/students/import', function (Request $request) use ($controller) {
+    return $controller->importStudents($request);
+});
+
 Route::middleware('auth:sanctum')->get('/exam/{examId}/questions', function ($examId) {
     $questions = Question::where('exam_id', $examId)->get();
     return response()->json($questions); // Return the questions directly as an array

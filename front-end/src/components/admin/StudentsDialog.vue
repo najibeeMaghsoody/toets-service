@@ -17,9 +17,13 @@
         </form>
     </mdui-dialog>
     <mdui-dialog class="insert-students-from-csv" headline="Insert students from csv" :open="isInsertStudentsFromCsvOpen">
-        <form @submit.prevent="insertStudentsFromCsv">
+        <h3 class="pb-2">format: 1st row: name, 2nd row: email, 3rd row: password</h3>
+        <div>
+            <img class="" src="/img/csv-format.png" alt="1st row: name, 2nd row: email, 3rd row: password" />
+        </div>
+        <form class="pt-4" @submit.prevent="insertStudentsFromCsv">
             <div class="mdui-textfield">
-                <input type="file" @change="handleFileChange" required />
+                <input type="file" ref="fileInput" @change="handleFileChange" required />
             </div>
 
             <mdui-button slot="action" @click="closeInsertStudentsFromCsv" class="mt-5 mr-5">Close</mdui-button>
@@ -48,6 +52,7 @@ const newStudentName = ref('');
 const newStudentPassword = ref('');
 const newStudentEmail = ref('');
 
+const fileInput = ref(null);
 const csvFile = ref(null);
 
 const closeAddStudentDialog = () => {
@@ -98,6 +103,8 @@ const insertStudentsFromCsv = async () => {
         const response = await adminStore.insertStudentsFromCsv(formData);
         if (response.data.success) {
             closeInsertStudentsFromCsv();
+            fileInput.value.value = "";
+            csvFile.value = null;
             snackbarText.value = 'Students inserted successfully';
             openSnackbar();
         }

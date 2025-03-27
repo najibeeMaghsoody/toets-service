@@ -202,4 +202,53 @@ class DBController extends Controller
         }
     }
 
+    public function importStudents(Request $request) {
+        try {
+            $user = Auth::user();
+            if (!$user || $user->permissions !== 'admin') {
+                return response()->json(['success' => false, 'message' => 'Unauthorized'], 403);
+            }
+
+            // Validate the uploaded file
+            $request->validate([
+                'file' => 'required|file|mimes:csv,txt|max:2048',
+            ]);
+
+            // Read the uploaded file
+            $file = $request->file('file');
+            $fileHandle = fopen($file->getRealPath(), 'r');
+            if (!$fileHandle) {
+                return response()->json(['success' => false, 'error' => 'Failed to read file'], 500);
+            }
+
+            $students = [];
+
+
+            while (($row = fgetcsv($fileHandle, 0, ';')) !== false) {
+                if (count($row) < 3) {
+                    continue;
+                }
+
+                $students[] = [
+                    'name' => preg_replace('/^\xEF\xBB\xBF/', '', trim($row[0])),
+                    'email' => trim($row[1]),
+                    'password' => Hash::make(trim($row[2])), // Hash the password
+                    'permissions' => 'student',
+                ];
+            }
+            fclose($fileHandle);
+
+            // Insert students into the database
+            DB::table('users')->insert($students);
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Successfully added ' . count($students) . ' students'
+            ], 200);
+        } catch (\Exception $e) {
+            Log::error('Failed to import students: ' . $e->getMessage());
+            return response()->json(['success' => false, 'error' => 'Failed to import students', 'message' => $e->getMessage()], 500);
+        }
+    }
+
 }
