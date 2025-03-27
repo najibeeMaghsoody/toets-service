@@ -2,6 +2,7 @@ import { createRouter, createWebHistory } from "vue-router";
 import Cookies from "js-cookie";
 
 const routes = [
+    // Common Pages
     {
         path: "/",
         name: "HomePage",
@@ -18,6 +19,7 @@ const routes = [
         name: "Register",
         component: () => import("./views/Register.vue"),
     },
+    // Admin Related Pages
     {
         path: "/teachers",
         name: "TeacherPage",
@@ -30,6 +32,7 @@ const routes = [
         component: () => import("./components/admin/StudentPage.vue"),
         meta: { requiresAuth: true },
     },
+    // Teacher Related Pages
     {
         path: "/teacher/exams",
         name: "TeacherExams",
@@ -48,6 +51,25 @@ const routes = [
         component: () => import("./components/teachers/Groups.vue"),
         meta: { requiresAuth: true },
     },
+    // Student Related Pages
+    {
+        path: "/student/exam/:id",
+        name: "ExamTaking",
+        component: () => import("./components/student/ExamTaking.vue"),
+        meta: { requiresAuth: true },
+    },
+    {
+        path: "/student/exam/:id/result",
+        name: "ExamResult",
+        component: () => import("./components/student/ExamResult.vue"),
+        meta: { requiresAuth: true },
+    },
+    {
+        path: "/student/exam/:id/redo",
+        name: "ExamRedo",
+        component: () => import("./components/student/ExamRedo.vue"),
+        meta: { requiresAuth: true },
+    }
 ];
 
 const router = createRouter({
