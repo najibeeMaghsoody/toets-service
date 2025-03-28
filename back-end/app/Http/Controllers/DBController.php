@@ -214,5 +214,19 @@ class DBController extends Controller
             ], 500);
         }
     }
+    
+    public function getStudentExams($studentId)
+    {
+        $exams = DB::table('examassignment')
+            ->join('exam', 'examassignment.exam_id', '=', 'exam.id')
+            ->leftJoin('examattempt', function ($join) use ($studentId) {
+                $join->on('exam.id', '=', 'examattempt.exam_id')
+                    ->where('examattempt.student_id', '=', $studentId);
+            })
+            ->where('examassignment.student_id', $studentId)
+            ->select('exam.*', 'examassignment.*', 'examattempt.*')
+            ->get();
 
+        return response()->json($exams);
+    }
 }
