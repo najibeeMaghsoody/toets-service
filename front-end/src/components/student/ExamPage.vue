@@ -8,6 +8,7 @@ const route = useRoute();
 const studentStore = useStudentStore();
 const exam = ref(null);
 const teacherName = ref('');
+const loading = ref(true);
 
 onMounted(async () => {
     const examId = route.params.id;
@@ -29,12 +30,13 @@ onMounted(async () => {
             console.error('Error fetching teacher name:', error);
         }
     }
+    loading.value = false;
 });
 </script>
 
 <template>
     <div class="flex justify-center items-center overflow-hidden">
-        <div v-if="exam" class="flex flex-col md:flex-row gap-8 mx-auto">
+        <div v-if="!loading && exam" class="flex flex-col md:flex-row gap-8 mx-auto">
             <div class="bg-[--md-sys-color-surface-container] shadow-lg rounded-xl p-8 w-[550px] text-center">
                 <h1 class="text-3xl font-extrabold mb-6 text-[--md-sys-color-primary]">{{ exam.title }}</h1>
                 <p class="text-lg mb-4 truncate">{{ exam.description }}</p>
@@ -44,10 +46,10 @@ onMounted(async () => {
                         <span class="font-semibold">{{ exam.status }}</span>
                     </p>
                     <p v-if="exam.status === 'Finished'" class="mt-2 text-lg">Score: <span class="font-semibold">{{
-                            exam.score }}</span></p>
+                        exam.score }}</span></p>
                     <p v-if="exam.status === 'To Do'" class="mt-2 text-lg font-semibold">Due: <span
                             class="font-semibold">{{
-                            exam.start_time }}</span></p>
+                                exam.start_time }}</span></p>
                     <md-linear-progress v-if="exam.status === 'In Progress'" class="mt-2" four-color
                         :value="exam.progress / 100"></md-linear-progress>
                     <p v-if="exam.status === 'In Progress'" class="mt-2 text-lg">
@@ -66,18 +68,20 @@ onMounted(async () => {
                 </div>
             </div>
         </div>
-        <div v-else class="animate-pulse flex flex-col md:flex-row gap-8 mx-auto">
-            <div class="bg-[--md-sys-color-surface-container] shadow-lg rounded-xl p-8 w-[550px] text-center">
-                <div class="h-8 bg-slate-700 rounded mb-6"></div>
-                <div class="h-4 bg-slate-700 rounded mb-4"></div>
-                <div class="h-4 bg-slate-700 rounded mb-4"></div>
-                <div class="mt-4">
-                    <div class="h-4 bg-slate-700 rounded mb-2"></div>
-                    <div class="h-4 bg-slate-700 rounded mb-2"></div>
-                </div>
-                <div class="mt-6 flex justify-center gap-4">
-                    <div class="h-10 w-24 bg-slate-700 rounded"></div>
-                    <div class="h-10 w-24 bg-slate-700 rounded"></div>
+        <div v-else class="flex flex-col md:flex-row gap-8 mx-auto">
+            <div class="bg-[--md-sys-color-surface-container] shadow-lg rounded-xl p-8 w-[550px]">
+                <div class="animate-pulse">
+                    <div class="h-8 bg-slate-700 rounded mb-6"></div>
+                    <div class="h-4 bg-slate-700 rounded mb-4"></div>
+                    <div class="h-4 bg-slate-700 rounded mb-4"></div>
+                    <div class="mt-4">
+                        <div class="h-4 bg-slate-700 rounded mb-2"></div>
+                        <div class="h-4 bg-slate-700 rounded mb-2"></div>
+                    </div>
+                    <div class="mt-6 flex justify-center gap-4">
+                        <div class="h-10 w-24 bg-slate-700 rounded"></div>
+                        <div class="h-10 w-24 bg-slate-700 rounded"></div>
+                    </div>
                 </div>
             </div>
         </div>
