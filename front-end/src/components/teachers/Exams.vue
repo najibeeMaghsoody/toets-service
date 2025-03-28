@@ -21,13 +21,19 @@ export default {
             permissionDenied: false,
             loading: true,
             loadingQuestions: false,
+            showAssignToGroupModal: false,
+            showAssignToStudentModal: false,
+            selectedExamId: null,
+            selectedGroupId: null,
+            selectedStudentId: null,
         };
     },
     computed: {
-        ...mapState(useTeacherStore, ['exams', 'permissionDenied']),
+        ...mapState(useTeacherStore, ['exams', 'permissionDenied', 'groups', 'students']),
     },
     mounted() {
         this.loadExams();
+        this.loadGroupsAndStudents();
     },
     watch: {
         permissionDenied(newValue) {
@@ -52,6 +58,8 @@ export default {
             'createQuestion',
             'createAnswer',
             'deleteExam',
+            'fetchGroups',
+            'fetchStudents',
         ]),
         async loadExams() {
             try {
@@ -61,6 +69,14 @@ export default {
                 this.permissionDenied = true;
             } finally {
                 this.loading = false;
+            }
+        },
+        async loadGroupsAndStudents() {
+            try {
+                await this.fetchGroups();
+                await this.fetchStudents();
+            } catch (error) {
+                console.error("Error loading groups or students:", error);
             }
         },
         async openEditExamModal(exam) {
@@ -162,7 +178,41 @@ export default {
             } catch (error) {
                 console.error('Error creating new exam:', error);
             }
-        }
+        },
+        openAssignToGroupModal(examId) {
+            this.selectedExamId = examId;
+            this.showAssignToGroupModal = true;
+        },
+        openAssignToStudentModal(examId) {
+            this.selectedExamId = examId;
+            this.showAssignToStudentModal = true;
+        },
+        closeAssignToGroupModal() {
+            this.showAssignToGroupModal = false;
+            this.selectedExamId = null;
+            this.selectedGroupId = null;
+        },
+        closeAssignToStudentModal() {
+            this.showAssignToStudentModal = false;
+            this.selectedExamId = null;
+            this.selectedStudentId = null;
+        },
+        async assignToGroup() {
+            try {
+                console.log(`Assigning exam ${this.selectedExamId} to group ${this.selectedGroupId}`);
+                this.closeAssignToGroupModal();
+            } catch (error) {
+                console.error("Error assigning to group:", error);
+            }
+        },
+        async assignToStudent() {
+            try {
+                console.log(`Assigning exam ${this.selectedExamId} to student ${this.selectedStudentId}`);
+                this.closeAssignToStudentModal();
+            } catch (error) {
+                console.error("Error assigning to student:", error);
+            }
+        },
     }
 };
 </script>
@@ -184,8 +234,8 @@ export default {
                     <mdui-dropdown>
                         <mdui-button slot="trigger" class="mdui-btn-icon m-0 p-0" icon="more_vert"></mdui-button>
                         <mdui-menu>
-                            <mdui-menu-item>To group</mdui-menu-item>
-                            <mdui-menu-item>To student</mdui-menu-item>
+                            <mdui-menu-item @click="openAssignToGroupModal(exam.id)">To group</mdui-menu-item>
+                            <mdui-menu-item @click="openAssignToStudentModal(exam.id)">To student</mdui-menu-item>
                         </mdui-menu>
                     </mdui-dropdown>
                 </div>
@@ -257,6 +307,42 @@ export default {
             <mdui-dialog-actions class="mt-4">
                 <mdui-button @click="() => (showDeleteConfirmModal = false)" class="mr-2">Cancel</mdui-button>
                 <mdui-button @click="deleteExamById" class="mdui-color-red">Delete</mdui-button>
+            </mdui-dialog-actions>
+        </mdui-dialog>
+
+        <!-- Assign to Group Modal -->
+        <mdui-dialog :open="showAssignToGroupModal" @close="closeAssignToGroupModal" class="m-4">
+            <div class="mdui-dialog-title">Assign to Group</div>
+            <div class="mdui-dialog-content">
+                <select v-model="selectedGroupId" class="mdui-select">
+                    <option disabled value="">Select a group</option>
+                    <option v-for="group in groups" :key="group.id" :value="group.id">
+                        {{ group.name }}
+                    </option>
+                </select>
+            </div>
+            <hr class="border-gray-300 my-4" />
+            <mdui-dialog-actions class="mt-4">
+                <mdui-button @click="closeAssignToGroupModal" class="mr-2">Cancel</mdui-button>
+                <mdui-button @click="assignToGroup">Assign</mdui-button>
+            </mdui-dialog-actions>
+        </mdui-dialog>
+
+        <!-- Assign to Student Modal -->
+        <mdui-dialog :open="showAssignToStudentModal" @close="closeAssignToStudentModal" class="m-4">
+            <div class="mdui-dialog-title">Assign to Student</div>
+            <div class="mdui-dialog-content">
+                <select v-model="selectedStudentId" class="mdui-select">
+                    <option disabled value="">Select a student</option>
+                    <option v-for="student in students" :key="student.id" :value="student.id">
+                        {{ student.name }}
+                    </option>
+                </select>
+            </div>
+            <hr class="border-gray-300 my-4" />
+            <mdui-dialog-actions class="mt-4">
+                <mdui-button @click="closeAssignToStudentModal" class="mr-2">Cancel</mdui-button>
+                <mdui-button @click="assignToStudent">Assign</mdui-button>
             </mdui-dialog-actions>
         </mdui-dialog>
     </div>
