@@ -49,4 +49,8 @@ class User extends Authenticatable
             'permissions' => 'string',
         ];
     }
+    public function userGroups()
+    {
+        return $this->hasMany(Group::class); // Relatie naar de groepen die de docent heeft gemaakt
+    }
 }

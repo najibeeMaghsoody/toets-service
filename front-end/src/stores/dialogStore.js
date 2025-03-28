@@ -1,30 +1,37 @@
 import { defineStore } from "pinia";
 
 export const useDialogStore = defineStore("dialogStore", {
-    id: "dialog",
-    state: () => ({
-        isAddTeacherdialogOpen: false,
-        isAddStudentdialogOpen: false,
-        isInsertStudentsFromCsvOpen: false,
-    }),
-    actions: {
-        openAddTeacherDialog() {
-            this.isAddTeacherdialogOpen = true;
-        },
-        closeAddTeacherDialog() {
-            this.isAddTeacherdialogOpen = false;
-        },
-        closeAddStudentDialog() {
-            this.isAddStudentdialogOpen = false;
-        },
-        openAddStudentDialog() {
-            this.isAddStudentdialogOpen = true;
-        },
-        openInsertStudentsFromCsv() {
-            this.isInsertStudentsFromCsvOpen = true;
-        },
-        closeInsertStudentsFromCsv() {
-            this.isInsertStudentsFromCsvOpen = false;
-        },
+  id: "dialog",
+  state: () => ({
+    isAddTeacherdialogOpen: false,
+    isAddStudentdialogOpen: false,
+    isInsertStudentsFromCsvOpen: false,
+    isAddGroupDialogOpen: false,
+  }),
+  actions: {
+    openAddTeacherDialog() {
+      this.isAddTeacherdialogOpen = true;
     },
+    closeAddTeacherDialog() {
+      this.isAddTeacherdialogOpen = false;
+    },
+    closeAddStudentDialog() {
+      this.isAddStudentdialogOpen = false;
+    },
+    openAddStudentDialog() {
+      this.isAddStudentdialogOpen = true;
+    },
+    openInsertStudentsFromCsv() {
+      this.isInsertStudentsFromCsvOpen = true;
+    },
+    closeInsertStudentsFromCsv() {
+      this.isInsertStudentsFromCsvOpen = false;
+    },
+    openAddGroupDialog() {
+      this.isAddGroupDialogOpen = true;
+    },
+    closeAddGroupDialog() {
+      this.isAddGroupDialogOpen = false;
+    },
+  },
 });
