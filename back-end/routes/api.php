@@ -59,6 +59,19 @@ Route::middleware('auth:sanctum')->get('/exam/{examId}/questions', function ($ex
     return response()->json($questions); // Return the questions directly as an array
 });
 
+Route::middleware('auth:sanctum')->get('/student/{studentId}/exams', function ($studentId) {
+    $exams = DB::table('examassignment')
+        ->join('exam', 'examassignment.exam_id', '=', 'exam.id')
+        ->leftJoin('examattempt', function ($join) use ($studentId) {
+            $join->on('exam.id', '=', 'examattempt.exam_id')
+                ->where('examattempt.student_id', '=', $studentId);
+        })
+        ->where('examassignment.student_id', $studentId)
+        ->select('exam.*', 'examassignment.*', 'examattempt.*')
+        ->get();
+    return response()->json($exams);
+});
+
 Route::middleware('auth:sanctum')->get('/questions/{questionId}/answeroption', function ($questionId) {
     $answers = AnswerOption::where('question_id', $questionId)->get();
     return response()->json($answers);
