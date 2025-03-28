@@ -83,3 +83,7 @@ Route::middleware('auth:sanctum')->put('/{item}/{id}', function (Request $reques
 Route::middleware('auth:sanctum')->delete('/{item}/{id}', function (Request $request, $item, $id) use ($controller) {
     return $controller->deleteItem($request, $item, $id);
 })->where('item', implode('|', $controller->getItems()));
+
+Route::middleware('auth:sanctum')->post('/examassignment', function (Request $request) use ($controller) {
+    return $controller->postItem($request, 'examassignment');
+});

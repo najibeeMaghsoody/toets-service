@@ -1,4 +1,5 @@
 <script>
+import axios from 'axios'; // Import axios
 import { mapActions, mapState } from 'pinia';
 import { useTeacherStore } from '@/stores/teacherStore.js';
 import Spinner from '@/components/Spinner.vue';
@@ -26,10 +27,19 @@ export default {
             selectedExamId: null,
             selectedGroupId: null,
             selectedStudentId: null,
+            assignStartTime: '',
+            assignEndTime: '',
+            assignMaxMistakes: 0,
+            assignErrors: {
+                group: false,
+                startTime: false,
+                endTime: false,
+                maxMistakes: false,
+            },
         };
     },
     computed: {
-        ...mapState(useTeacherStore, ['exams', 'permissionDenied', 'groups', 'students']),
+        ...mapState(useTeacherStore, ['exams', 'permissionDenied', 'groups', 'students', 'token']), // Include token in computed properties
     },
     mounted() {
         this.loadExams();
@@ -181,6 +191,9 @@ export default {
         },
         openAssignToGroupModal(examId) {
             this.selectedExamId = examId;
+            this.assignStartTime = '';
+            this.assignEndTime = '';
+            this.assignMaxMistakes = 0;
             this.showAssignToGroupModal = true;
         },
         openAssignToStudentModal(examId) {
@@ -198,8 +211,39 @@ export default {
             this.selectedStudentId = null;
         },
         async assignToGroup() {
+            // Reset validation errors
+            this.assignErrors.group = !this.selectedGroupId;
+            this.assignErrors.startTime = !this.assignStartTime;
+            this.assignErrors.endTime = !this.assignEndTime;
+            this.assignErrors.maxMistakes = this.assignMaxMistakes === null || this.assignMaxMistakes === '';
+
+            // If any field is invalid, stop submission
+            if (this.assignErrors.group || this.assignErrors.startTime || this.assignErrors.endTime || this.assignErrors.maxMistakes) {
+                console.error("All fields are required.");
+                return;
+            }
+
             try {
-                console.log(`Assigning exam ${this.selectedExamId} to group ${this.selectedGroupId}`);
+                const startTime = this.assignStartTime.replace('T', ' '); // Format to MySQL DATETIME
+                const endTime = this.assignEndTime.replace('T', ' '); // Format to MySQL DATETIME
+
+                await axios.post(
+                    `${import.meta.env.VITE_API_URL}/api/examassignment`,
+                    {
+                        exam_id: this.selectedExamId,
+                        group_id: this.selectedGroupId,
+                        start_time: startTime,
+                        end_time: endTime,
+                        max_allowed_mistakes: this.assignMaxMistakes,
+                    },
+                    {
+                        headers: {
+                            Authorization: `Bearer ${this.token}`, // Use the token from the teacherStore
+                        },
+                    }
+                );
+
+                console.log(`Assigned exam ${this.selectedExamId} to group ${this.selectedGroupId}`);
                 this.closeAssignToGroupModal();
             } catch (error) {
                 console.error("Error assigning to group:", error);
@@ -224,22 +268,24 @@ export default {
         <Spinner v-if="loading" />
         <div class="mdui-grid gap-4 grid grid-cols-auto-fill"
             style="grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));">
-            <mdui-card v-for="exam in exams" :key="exam.id" class="p-4 rounded-lg card-background select-none flex flex-col border border-gray-300">
+            <mdui-card v-for="exam in exams" :key="exam.id" class="p-4 rounded-lg card-background select-none flex flex-col border border-gray-300 relative">
                 <div class="relative w-full flex justify-between items-center">
                     <h3>{{ exam.title }}</h3>
                     <div>
                         <mdui-button-icon icon="edit" @click="openEditExamModal(exam)" />
                         <mdui-button-icon icon="delete" @click="confirmDeleteExam(exam.id)" />
                     </div>
+                </div>
+                <p>{{ exam.description }}</p>
+                <div class="absolute bottom-2 right-2">
                     <mdui-dropdown>
-                        <mdui-button slot="trigger" class="mdui-btn-icon m-0 p-0" icon="more_vert"></mdui-button>
+                        <mdui-button slot="trigger" class="mdui-btn-icon m-0 p-0">Assign</mdui-button>
                         <mdui-menu>
                             <mdui-menu-item @click="openAssignToGroupModal(exam.id)">To group</mdui-menu-item>
                             <mdui-menu-item @click="openAssignToStudentModal(exam.id)">To student</mdui-menu-item>
                         </mdui-menu>
                     </mdui-dropdown>
                 </div>
-                <p>{{ exam.description }}</p>
             </mdui-card>
             <!-- Add Exam Card -->
             <mdui-card @click="openAddExamModal" class="p-4 rounded-lg card-background select-none flex flex-col justify-center items-center border border-gray-300 cursor-pointer">
@@ -320,6 +366,31 @@ export default {
                         {{ group.name }}
                     </option>
                 </select>
+                <span v-if="assignErrors.group" class="text-red-500 text-sm">Group is required.</span>
+
+                <mdui-text-field
+                    label="Start Time"
+                    type="datetime-local"
+                    v-model="assignStartTime"
+                    class="mt-4"
+                />
+                <span v-if="assignErrors.startTime" class="text-red-500 text-sm">Start time is required.</span>
+
+                <mdui-text-field
+                    label="End Time"
+                    type="datetime-local"
+                    v-model="assignEndTime"
+                    class="mt-4"
+                />
+                <span v-if="assignErrors.endTime" class="text-red-500 text-sm">End time is required.</span>
+
+                <mdui-text-field
+                    label="Max Allowed Mistakes"
+                    type="number"
+                    v-model="assignMaxMistakes"
+                    class="mt-4"
+                />
+                <span v-if="assignErrors.maxMistakes" class="text-red-500 text-sm">Max allowed mistakes is required.</span>
             </div>
             <hr class="border-gray-300 my-4" />
             <mdui-dialog-actions class="mt-4">
@@ -359,9 +430,14 @@ export default {
 
 .mdui-card {
     transition: transform 0.2s;
+    position: relative;
 }
 
 .mdui-card:hover {
     transform: scale(1.05);
+}
+
+.mdui-card .absolute {
+    position: absolute;
 }
 </style>

@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Models\Exam;
 use App\Models\Question;
 use App\Models\AnswerOption;
+use App\Models\ExamAssignment;
 
 class DBController extends Controller
 {
@@ -21,6 +22,7 @@ class DBController extends Controller
         'questions',
         'answeroption',
         'user_group', // Add user_group to the dynamic items
+        'examassignment', // Add examassignment to the dynamic items
     ];
 
     public function getItems(){
@@ -124,6 +126,17 @@ class DBController extends Controller
                     $data['order_index'] = Question::where('exam_id', $data['exam_id'])->max('order_index') + 1;
                     break;
 
+                case 'examassignment':
+                    $request->validate([
+                        'exam_id' => 'required|exists:exam,id',
+                        'group_id' => 'required|exists:user_group,id',
+                        'student_id' => 'nullable|exists:users,id',
+                        'start_time' => 'required|date',
+                        'end_time' => 'required|date|after:start_time',
+                        'max_allowed_mistakes' => 'nullable|integer|min:0',
+                    ]);
+                    $assignment = ExamAssignment::create($data);
+                    return response()->json(['success' => true, 'item' => $assignment], 200);
             }
 
             $id = DB::table($item)->insertGetId($data);
