@@ -42,7 +42,11 @@ const editGroup = async () => {
 };
 
 const deleteGroup = async () => {
-  await groupStoreInstance.deleteGroup(groupIdToEdit.value); // Gebruik groupIdToEdit
+  await groupStoreInstance.deleteGroup(groupIdToEdit.value);
+  // Verwijder de groep uit de lijst in de frontend zonder herladen
+  groups.value = groups.value.filter(
+    (group) => group.id !== groupIdToEdit.value
+  );
   closeDeleteGroupDialog();
   snackbarText.value = "Group deleted successfully";
   openSnackbar();
@@ -64,12 +68,13 @@ const openEditGroupDialog = (group) => {
   editGroupName.value = group.name;
   dialogStore.openEditGroupDialog();
 };
+
 const openDeleteGroupDialog = (group) => {
   groupIdToEdit.value = group.id; // Gebruik groupIdToEdit
   dialogStore.openDeleteGroupDialog();
 };
 
-// Haal groepen op bij het mounten van de component
+
 onMounted(() => {
   groupStoreInstance.fetchGroups();
 });
