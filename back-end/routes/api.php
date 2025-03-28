@@ -6,10 +6,12 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\DB;
 
 use App\Http\Controllers\DBController;
+use App\Http\Controllers\UserGroupController;
 use App\Models\User;
 use App\Models\Exam;
 use App\Models\Question;
 use App\Models\AnswerOption;
+use Illuminate\Support\Facades\Validator;
 
 $controller = new DBController();
 $item = $controller->getItems();
@@ -99,4 +101,17 @@ Route::middleware('auth:sanctum')->delete('/{item}/{id}', function (Request $req
 
 Route::middleware('auth:sanctum')->post('/examassignment', function (Request $request) use ($controller) {
     return $controller->postItem($request, 'examassignment');
+}); // <-- Gesloten haakje toegevoegd hier
+
+Route::middleware(['auth:sanctum'])->get('/user', function (Request $request) {
+    return response()->json($request->user());
+});
+
+Route::middleware(['auth:sanctum'])->group(function () {
+    Route::post('/add-groups', [UserGroupController::class, 'createGroup']); // Alleen docenten
+    Route::get('/{id}/groups', [UserGroupController::class, 'getGroups']); // Overzicht van groepen
+    Route::put('/groups/{id}', [UserGroupController::class, 'updateGroup']);
+    Route::delete('/groups/{id}', [UserGroupController::class, 'deleteGroup']); // Alleen docenten
+    Route::post('/groups/add-student', [UserGroupController::class, 'addStudentToGroup']); // Alleen docenten
+    Route::delete('/groups/{groupId}/remove-student/{userId}', [UserGroupController::class, 'removeStudentFromGroup']); // Alleen docenten
 });
