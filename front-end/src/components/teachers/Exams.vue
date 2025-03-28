@@ -177,10 +177,48 @@ export default {
             });
         },
         removeQuestion(questionIndex) {
-            this.editingExamQuestions.splice(questionIndex, 1);
+            const question = this.editingExamQuestions[questionIndex];
+            if (question.id) {
+                // If the question exists in the database, delete it
+                axios
+                    .delete(`${import.meta.env.VITE_API_URL}/api/questions/${question.id}`, {
+                        headers: {
+                            Authorization: `Bearer ${this.token}`,
+                        },
+                    })
+                    .then(() => {
+                        this.editingExamQuestions.splice(questionIndex, 1);
+                        console.log(`Question ${question.id} deleted successfully.`);
+                    })
+                    .catch((error) => {
+                        console.error(`Error deleting question ${question.id}:`, error);
+                    });
+            } else {
+                // If the question is not yet saved, simply remove it from the array
+                this.editingExamQuestions.splice(questionIndex, 1);
+            }
         },
         removeAnswer(questionIndex, answerIndex) {
-            this.editingExamQuestions[questionIndex].answers.splice(answerIndex, 1);
+            const answer = this.editingExamQuestions[questionIndex].answers[answerIndex];
+            if (answer.id) {
+                // If the answer exists in the database, delete it
+                axios
+                    .delete(`${import.meta.env.VITE_API_URL}/api/answeroption/${answer.id}`, {
+                        headers: {
+                            Authorization: `Bearer ${this.token}`,
+                        },
+                    })
+                    .then(() => {
+                        this.editingExamQuestions[questionIndex].answers.splice(answerIndex, 1);
+                        console.log(`Answer ${answer.id} deleted successfully.`);
+                    })
+                    .catch((error) => {
+                        console.error(`Error deleting answer ${answer.id}:`, error);
+                    });
+            } else {
+                // If the answer is not yet saved, simply remove it from the array
+                this.editingExamQuestions[questionIndex].answers.splice(answerIndex, 1);
+            }
         },
         openAddExamModal() {
             this.showAddExamModal = true;
