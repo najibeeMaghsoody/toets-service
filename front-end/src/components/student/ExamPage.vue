@@ -68,16 +68,16 @@ onMounted(async () => {
         </div>
         <div v-else class="animate-pulse flex flex-col md:flex-row gap-8 mx-auto">
             <div class="bg-[--md-sys-color-surface-container] shadow-lg rounded-xl p-8 w-[550px] text-center">
-                <div class="h-8 bg-slate-700 rounded mb-6"></div> <!-- Placeholder for title -->
-                <div class="h-4 bg-slate-700 rounded mb-4"></div> <!-- Placeholder for description -->
-                <div class="h-4 bg-slate-700 rounded mb-4"></div> <!-- Placeholder for teacher name -->
+                <div class="h-8 bg-slate-700 rounded mb-6"></div>
+                <div class="h-4 bg-slate-700 rounded mb-4"></div>
+                <div class="h-4 bg-slate-700 rounded mb-4"></div>
                 <div class="mt-4">
-                    <div class="h-4 bg-slate-700 rounded mb-2"></div> <!-- Placeholder for status -->
-                    <div class="h-4 bg-slate-700 rounded mb-2"></div> <!-- Placeholder for score or progress -->
+                    <div class="h-4 bg-slate-700 rounded mb-2"></div>
+                    <div class="h-4 bg-slate-700 rounded mb-2"></div>
                 </div>
                 <div class="mt-6 flex justify-center gap-4">
-                    <div class="h-10 w-24 bg-slate-700 rounded"></div> <!-- Placeholder for button -->
-                    <div class="h-10 w-24 bg-slate-700 rounded"></div> <!-- Placeholder for button -->
+                    <div class="h-10 w-24 bg-slate-700 rounded"></div>
+                    <div class="h-10 w-24 bg-slate-700 rounded"></div>
                 </div>
             </div>
         </div>
