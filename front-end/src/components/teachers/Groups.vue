@@ -16,7 +16,7 @@ const { isAddGroupDialogOpen, isEditGroupDialogOpen, isDeleteGroupDialogOpen } =
 const { groups } = storeToRefs(groupStoreInstance);
 const newGroupName = ref("");
 const editGroupName = ref("");
-const groupIdToDelete = ref(null);
+const groupIdToEdit = ref(null); // Naam veranderd van groupIdToDelete naar groupIdToEdit
 const snackbarText = ref("");
 const snackbar = ref(null);
 
@@ -31,7 +31,8 @@ const addGroup = async () => {
 };
 
 const editGroup = async () => {
-  await groupStoreInstance.editGroup(groupIdToDelete.value, {
+  await groupStoreInstance.editGroup(groupIdToEdit.value, {
+    // Gebruik groupIdToEdit
     name: editGroupName.value,
   });
   closeEditGroupDialog();
@@ -41,7 +42,7 @@ const editGroup = async () => {
 };
 
 const deleteGroup = async () => {
-  await groupStoreInstance.deleteGroup(groupIdToDelete.value);
+  await groupStoreInstance.deleteGroup(groupIdToEdit.value); // Gebruik groupIdToEdit
   closeDeleteGroupDialog();
   snackbarText.value = "Group deleted successfully";
   openSnackbar();
@@ -49,7 +50,7 @@ const deleteGroup = async () => {
 
 // Snackbar functionaliteit
 const openSnackbar = () => {
-  snackbar.value.open = true;
+  snackbar.value.open();
 };
 
 // Dialog functionaliteit
@@ -59,12 +60,12 @@ const closeDeleteGroupDialog = () => dialogStore.closeDeleteGroupDialog();
 
 const openAddGroupDialog = () => dialogStore.openAddGroupDialog();
 const openEditGroupDialog = (group) => {
-  groupIdToDelete.value = group.id;
+  groupIdToEdit.value = group.id; // Gebruik groupIdToEdit
   editGroupName.value = group.name;
   dialogStore.openEditGroupDialog();
 };
 const openDeleteGroupDialog = (group) => {
-  groupIdToDelete.value = group.id;
+  groupIdToEdit.value = group.id; // Gebruik groupIdToEdit
   dialogStore.openDeleteGroupDialog();
 };
 
@@ -169,5 +170,6 @@ onMounted(() => {
 
 .mdui-card:hover {
   transform: scale(1.05);
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
 }
 </style>

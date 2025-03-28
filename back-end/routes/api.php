@@ -109,7 +109,8 @@ Route::middleware(['auth:sanctum'])->get('/user', function (Request $request) {
 Route::middleware(['auth:sanctum'])->group(function () {
     Route::post('/add-groups', [UserGroupController::class, 'createGroup']); // Alleen docenten
     Route::get('/{id}/groups', [UserGroupController::class, 'getGroups']); // Overzicht van groepen
-    Route::delete('/groups/{id}', [UserGroupController::class, 'deleteGroup']); // Alleen docenten
+    Route::put('/groups/{id}', [UserGroupController::class, 'updateGroup']);
+    Route::delete('/groups/{id}', [UserGroupController::class, 'deleteGroup']);// Alleen docenten
     Route::post('/groups/add-student', [UserGroupController::class, 'addStudentToGroup']); // Alleen docenten
     Route::delete('/groups/{groupId}/remove-student/{userId}', [UserGroupController::class, 'removeStudentFromGroup']); // Alleen docenten
 });
