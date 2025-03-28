@@ -1,0 +1,84 @@
+<script setup>
+import { ref, onMounted } from 'vue';
+import { useRoute } from 'vue-router';
+import { useStudentStore } from '@/stores/studentStore';
+import axios from 'axios';
+
+const route = useRoute();
+const studentStore = useStudentStore();
+const exam = ref(null);
+const teacherName = ref('');
+
+onMounted(async () => {
+    const examId = route.params.id;
+    await studentStore.fetchExams();
+    exam.value = studentStore.exams.find(e => e.id === parseInt(examId));
+
+    if (exam.value) {
+        try {
+            const response = await axios.get(
+                `${import.meta.env.VITE_API_URL}/api/users/${exam.value.teacher_id}`,
+                {
+                    headers: {
+                        Authorization: `Bearer ${studentStore.token}`,
+                    },
+                }
+            );
+            teacherName.value = response.data.name;
+        } catch (error) {
+            console.error('Error fetching teacher name:', error);
+        }
+    }
+});
+</script>
+
+<template>
+    <div class="flex justify-center items-center overflow-hidden">
+        <div v-if="exam" class="flex flex-col md:flex-row gap-8 mx-auto">
+            <div class="bg-[--md-sys-color-surface-container] shadow-lg rounded-xl p-8 w-140 text-center">
+                <h1 class="text-3xl font-extrabold mb-6 text-[--md-sys-color-primary]">{{ exam.title }}</h1>
+                <p class="text-lg mb-4 truncate">{{ exam.description }}</p>
+                <p class="text-base mb-4">Created by: <span class="font-semibold">{{ teacherName }}</span></p>
+                <div class="mt-4">
+                    <p class="text-lg">Status:
+                        <span class="font-semibold">{{ exam.status }}</span>
+                    </p>
+                    <p v-if="exam.status === 'Finished'" class="mt-2 text-lg">Score: <span class="font-semibold">{{
+                        exam.score }}</span></p>
+                    <p v-if="exam.status === 'To Do'" class="mt-2 text-lg font-semibold">Due: <span
+                            class="font-semibold">{{
+                                exam.start_time }}</span></p>
+                    <md-linear-progress v-if="exam.status === 'In Progress'" class="mt-2" four-color
+                        :value="exam.progress / 100"></md-linear-progress>
+                    <p v-if="exam.status === 'In Progress'" class="mt-2 text-lg">
+                        <span class="font-semibold">{{ exam.progress }}%</span>
+                    </p>
+                </div>
+                <div v-if="exam.status === 'Finished'" class="mt-4">
+                    <p class="text-lg font-semibold">Final Score: <span class="text-green-600">{{ exam.score }}</span>
+                    </p>
+                </div>
+                <div class="mt-6 flex justify-center gap-4">
+                    <mdui-button variant="filled" color="primary" v-if="exam.status === 'To Do'">Start
+                        Exam</mdui-button>
+                    <mdui-button variant="filled" color="secondary" v-else-if="exam.status === 'In Progress'">Continue
+                        Exam</mdui-button>
+                </div>
+            </div>
+        </div>
+        <div v-else class="flex flex-col md:flex-row gap-8 mx-auto">
+            <div class="animate-pulse bg-[--md-sys-color-surface-container] shadow-md rounded-xl p-6 w-140 text-center">
+                <div class="flex-1 space-y-6 py-1">
+                    <div class="h-2 bg-slate-700 rounded"></div>
+                    <div class="space-y-3">
+                        <div class="grid grid-cols-3 gap-4">
+                            <div class="h-2 bg-slate-700 rounded col-span-2"></div>
+                            <div class="h-2 bg-slate-700 rounded col-span-1"></div>
+                        </div>
+                        <div class="h-2 bg-slate-700 rounded"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</template>

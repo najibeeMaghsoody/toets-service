@@ -86,7 +86,9 @@ const sortTable = (column) => {
                 </thead>
                 <tbody class="divide-y">
                     <tr v-for="test in studentStore.exams" :key="test.id">
-                        <td class="px-6 py-4 whitespace-nowrap">{{ test.title }}</td>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <a :href="`/student/exam/${test.id}`" class="hover:underline">{{ test.title }}</a>
+                        </td>
                         <td class="px-6 py-4 whitespace-nowrap">{{ test.status }}</td>
                         <td class="px-6 py-4 whitespace-nowrap">
                             <span v-if="test.status === 'To do'">Due: {{ test.start_time }}</span>

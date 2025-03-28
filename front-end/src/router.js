@@ -54,6 +54,12 @@ const routes = [
     // Student Related Pages
     {
         path: "/student/exam/:id",
+        name: "ExamPage",
+        component: () => import("./components/student/ExamPage.vue"),
+        meta: { requiresAuth: true },
+    },
+    {
+        path: "/student/exam/:id/take",
         name: "ExamTaking",
         component: () => import("./components/student/ExamTaking.vue"),
         meta: { requiresAuth: true },
