@@ -5,6 +5,8 @@ import Cookies from "js-cookie";
 export const useTeacherStore = defineStore("teacherStore", {
   state: () => ({
     exams: [],
+    groups: [], // Add groups state
+    students: [], // Add students state
     permissionDenied: false,
   }),
   getters: {
@@ -173,6 +175,40 @@ export const useTeacherStore = defineStore("teacherStore", {
         return response.data;
       } catch (error) {
         console.error("Error creating exam:", error);
+        throw error;
+      }
+    },
+    async fetchGroups() {
+      try {
+        const response = await axios.get(
+          `${import.meta.env.VITE_API_URL}/api/user_group`,
+          {
+            headers: {
+              Authorization: `Bearer ${this.token}`,
+            },
+          }
+        );
+        this.groups = response.data.rows;
+      } catch (error) {
+        console.error("Error fetching groups:", error);
+        throw error;
+      }
+    },
+    async fetchStudents() {
+      try {
+        const response = await axios.get(
+          `${
+            import.meta.env.VITE_API_URL
+          }/api/users?filter[permissions]=student`,
+          {
+            headers: {
+              Authorization: `Bearer ${this.token}`,
+            },
+          }
+        );
+        this.students = response.data.rows;
+      } catch (error) {
+        console.error("Error fetching students:", error);
         throw error;
       }
     },
