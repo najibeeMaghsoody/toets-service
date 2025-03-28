@@ -22,7 +22,8 @@ class DBController extends Controller
         'questions',
         'answeroption',
         'user_group', // Add user_group to the dynamic items
-        'examassignment', // Add examassignment to the dynamic items
+        'examassignment',
+
     ];
 
     public function getItems(){
@@ -129,7 +130,7 @@ class DBController extends Controller
                 case 'examassignment':
                     $request->validate([
                         'exam_id' => 'required|exists:exam,id',
-                        'group_id' => 'required|exists:user_group,id',
+                        'group_id' => 'nullable|exists:user_group,id',
                         'student_id' => 'nullable|exists:users,id',
                         'start_time' => 'required|date',
                         'end_time' => 'required|date|after:start_time',

@@ -36,6 +36,18 @@ export default {
                 endTime: false,
                 maxMistakes: false,
             },
+            assignStudentId: null,
+            assignStudentStartTime: '',
+            assignStudentEndTime: '',
+            assignStudentMaxMistakes: 0,
+            assignStudentErrors: {
+                student: false,
+                startTime: false,
+                endTime: false,
+                maxMistakes: false,
+            },
+            assignErrorMessage: '', // For group assignment errors
+            assignStudentErrorMessage: '', // For student assignment errors
         };
     },
     computed: {
@@ -198,6 +210,10 @@ export default {
         },
         openAssignToStudentModal(examId) {
             this.selectedExamId = examId;
+            this.assignStudentId = null;
+            this.assignStudentStartTime = '';
+            this.assignStudentEndTime = '';
+            this.assignStudentMaxMistakes = 0;
             this.showAssignToStudentModal = true;
         },
         closeAssignToGroupModal() {
@@ -219,7 +235,7 @@ export default {
 
             // If any field is invalid, stop submission
             if (this.assignErrors.group || this.assignErrors.startTime || this.assignErrors.endTime || this.assignErrors.maxMistakes) {
-                console.error("All fields are required.");
+                this.assignErrorMessage = "All fields are required.";
                 return;
             }
 
@@ -246,14 +262,47 @@ export default {
                 console.log(`Assigned exam ${this.selectedExamId} to group ${this.selectedGroupId}`);
                 this.closeAssignToGroupModal();
             } catch (error) {
+                this.assignErrorMessage = error.response?.data?.message || error.response?.data?.error || "An error occurred while assigning to group.";
                 console.error("Error assigning to group:", error);
             }
         },
         async assignToStudent() {
+            // Reset validation errors
+            this.assignStudentErrors.student = !this.assignStudentId;
+            this.assignStudentErrors.startTime = !this.assignStudentStartTime;
+            this.assignStudentErrors.endTime = !this.assignStudentEndTime;
+            this.assignStudentErrors.maxMistakes = this.assignStudentMaxMistakes === null || this.assignStudentMaxMistakes === '';
+
+            // If any field is invalid, stop submission
+            if (this.assignStudentErrors.student || this.assignStudentErrors.startTime || this.assignStudentErrors.endTime || this.assignStudentErrors.maxMistakes) {
+                this.assignStudentErrorMessage = "All fields are required.";
+                return;
+            }
+
             try {
-                console.log(`Assigning exam ${this.selectedExamId} to student ${this.selectedStudentId}`);
+                const startTime = this.assignStudentStartTime.replace('T', ' '); // Format to MySQL DATETIME
+                const endTime = this.assignStudentEndTime.replace('T', ' '); // Format to MySQL DATETIME
+
+                await axios.post(
+                    `${import.meta.env.VITE_API_URL}/api/examassignment`,
+                    {
+                        exam_id: this.selectedExamId,
+                        student_id: this.assignStudentId,
+                        start_time: startTime,
+                        end_time: endTime,
+                        max_allowed_mistakes: this.assignStudentMaxMistakes,
+                    },
+                    {
+                        headers: {
+                            Authorization: `Bearer ${this.token}`, // Use the token from the teacherStore
+                        },
+                    }
+                );
+
+                console.log(`Assigned exam ${this.selectedExamId} to student ${this.assignStudentId}`);
                 this.closeAssignToStudentModal();
             } catch (error) {
+                this.assignStudentErrorMessage = error.response?.data?.message || error.response?.data?.error || "An error occurred while assigning to student.";
                 console.error("Error assigning to student:", error);
             }
         },
@@ -392,6 +441,7 @@ export default {
                 />
                 <span v-if="assignErrors.maxMistakes" class="text-red-500 text-sm">Max allowed mistakes is required.</span>
             </div>
+            <mdui-snackbar v-if="assignErrorMessage" class="bg-red-300" closeable>{{ assignErrorMessage }}</mdui-snackbar>
             <hr class="border-gray-300 my-4" />
             <mdui-dialog-actions class="mt-4">
                 <mdui-button @click="closeAssignToGroupModal" class="mr-2">Cancel</mdui-button>
@@ -403,13 +453,39 @@ export default {
         <mdui-dialog :open="showAssignToStudentModal" @close="closeAssignToStudentModal" class="m-4">
             <div class="mdui-dialog-title">Assign to Student</div>
             <div class="mdui-dialog-content">
-                <select v-model="selectedStudentId" class="mdui-select">
+                <select v-model="assignStudentId" class="mdui-select">
                     <option disabled value="">Select a student</option>
                     <option v-for="student in students" :key="student.id" :value="student.id">
                         {{ student.name }}
                     </option>
                 </select>
+                <span v-if="assignStudentErrors.student" class="text-red-500 text-sm">Student is required.</span>
+
+                <mdui-text-field
+                    label="Start Time"
+                    type="datetime-local"
+                    v-model="assignStudentStartTime"
+                    class="mt-4"
+                />
+                <span v-if="assignStudentErrors.startTime" class="text-red-500 text-sm">Start time is required.</span>
+
+                <mdui-text-field
+                    label="End Time"
+                    type="datetime-local"
+                    v-model="assignStudentEndTime"
+                    class="mt-4"
+                />
+                <span v-if="assignStudentErrors.endTime" class="text-red-500 text-sm">End time is required.</span>
+
+                <mdui-text-field
+                    label="Max Allowed Mistakes"
+                    type="number"
+                    v-model="assignStudentMaxMistakes"
+                    class="mt-4"
+                />
+                <span v-if="assignStudentErrors.maxMistakes" class="text-red-500 text-sm">Max allowed mistakes is required.</span>
             </div>
+            <mdui-snackbar v-if="assignStudentErrorMessage" class="bg-red-300" closeable>{{ assignStudentErrorMessage }}</mdui-snackbar>
             <hr class="border-gray-300 my-4" />
             <mdui-dialog-actions class="mt-4">
                 <mdui-button @click="closeAssignToStudentModal" class="mr-2">Cancel</mdui-button>

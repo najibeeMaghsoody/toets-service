@@ -207,6 +207,19 @@ export const useTeacherStore = defineStore("teacherStore", {
                 console.error("Error fetching students:", error);
                 throw error;
             }
-        }
+        },
+        async fetchExamResults(examId) {
+            try {
+                const response = await axios.get(`/api/exam/${examId}/results`, {
+                    headers: {
+                        Authorization: `Bearer ${this.token}`,
+                    },
+                });
+                return response.data;
+            } catch (error) {
+                console.error('Error fetching exam results:', error);
+                throw error;
+            }
+        },
     }
 });
