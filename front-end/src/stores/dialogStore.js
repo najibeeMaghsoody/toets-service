@@ -7,6 +7,7 @@ export const useDialogStore = defineStore("dialogStore", {
     isAddStudentdialogOpen: false,
     isInsertStudentsFromCsvOpen: false,
     isAddGroupDialogOpen: false,
+    isEditGroupDialogOpen: false,
   }),
   actions: {
     openAddTeacherDialog() {
@@ -32,6 +33,12 @@ export const useDialogStore = defineStore("dialogStore", {
     },
     closeAddGroupDialog() {
       this.isAddGroupDialogOpen = false;
+    },
+    openEditGroupDialog() {
+      this.isEditGroupDialogOpen = true;
+    },
+    closeEditGroupDialog() {
+      this.isEditGroupDialogOpen = false;
     },
   },
 });

@@ -62,6 +62,26 @@ public function getGroups(Request $request, $userId = null)
     }
 }
 
+public function updateGroup(Request $request, $groupId)
+{
+    if ($request->user()->permissions !== 'teacher') {
+        return response()->json(['success' => false, 'message' => 'Geen toegang.'], 403);
+    }
+
+    $group = DB::table('user_group')->where('id', $groupId)->first();
+
+    if (!$group || $group->user_id !== $request->user()->id) {
+        return response()->json(['success' => false, 'message' => 'Je bent niet de eigenaar van deze groep.'], 403);
+    }
+
+    DB::table('user_group')
+        ->where('id', $groupId)
+        ->update(['name' => $request->input('name')]);
+
+    return response()->json(['success' => true, 'message' => 'Groep succesvol bijgewerkt.']);
+}
+
+
 
     // Teacher deletes their own group
     public function deleteGroup(Request $request, $groupId)

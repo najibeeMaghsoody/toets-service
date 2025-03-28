@@ -89,6 +89,13 @@ export const groupStore = defineStore("groupStore", {
     },
 
     async editGroup(groupId, groupData) {
+      console.log(
+        "Updaten van groep met ID:",
+        groupId,
+        "Nieuwe data:",
+        groupData
+      );
+
       try {
         const response = await axios.put(
           `${import.meta.env.VITE_API_URL}/api/groups/${groupId}`,
@@ -99,15 +106,23 @@ export const groupStore = defineStore("groupStore", {
             },
           }
         );
+        console.log("Update response:", response.data);
+
         if (response.data.success) {
-          this.fetchGroups(); // Refresh the group list after editing
+          this.fetchGroups(); // Refresh de groep-lijst na updaten
         }
       } catch (error) {
         console.error("Error editing group:", error);
+        if (error.response) {
+          console.error("Response data:", error.response.data);
+          console.error("Status code:", error.response.status);
+        }
       }
     },
 
     async deleteGroup(groupId) {
+      console.log("Verwijderen van groep met ID:", groupId);
+
       try {
         const response = await axios.delete(
           `${import.meta.env.VITE_API_URL}/api/groups/${groupId}`,
@@ -117,11 +132,17 @@ export const groupStore = defineStore("groupStore", {
             },
           }
         );
+        console.log("Delete response:", response.data);
+
         if (response.data.success) {
-          this.fetchGroups(); // Refresh the group list after deleting
+          this.fetchGroups(); // Refresh de lijst na verwijderen
         }
       } catch (error) {
         console.error("Error deleting group:", error);
+        if (error.response) {
+          console.error("Response data:", error.response.data);
+          console.error("Status code:", error.response.status);
+        }
       }
     },
   },
