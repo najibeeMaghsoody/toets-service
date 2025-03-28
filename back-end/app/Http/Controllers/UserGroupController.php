@@ -40,10 +40,10 @@ class UserGroupController extends Controller
     }
 
     // Teacher gets all their groups
-  // Teacher gets all their groups or groups for a specific user
+  
 public function getGroups(Request $request, $userId = null)
 {
-    // If no user ID is provided, fetch the groups of the currently authenticated user
+    // If no user ID is provided
     $userId = $userId ?? $request->user()->id;
 
     try {
