@@ -9,6 +9,7 @@ export const useDialogStore = defineStore("dialogStore", {
     isAddGroupDialogOpen: false,
     isEditGroupDialogOpen: false,
     isDeleteGroupDialogOpen: false,
+    isAddStudentToGroupDialogOpen: false,
   }),
   actions: {
     openAddTeacherDialog() {
@@ -46,6 +47,12 @@ export const useDialogStore = defineStore("dialogStore", {
     },
     closeDeleteGroupDialog() {
       this.isDeleteGroupDialogOpen = false;
+    },
+    openAddStudentToGroupDialog() {
+      this.isAddStudentToGroupDialogOpen = true;
+    },
+    closeAddStudentToGroupDialog() {
+      this.isAddStudentToGroupDialogOpen = false;
     },
   },
 });

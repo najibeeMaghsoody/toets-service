@@ -145,5 +145,23 @@ export const groupStore = defineStore("groupStore", {
         }
       }
     },
+    async addStudentToGroup(groupId, studentData) {
+      try {
+        const response = await axios.post(
+          `${import.meta.env.VITE_API_URL}/api/groups/${groupId}/students`,
+          studentData,
+          {
+            headers: {
+              Authorization: `Bearer ${this.token}`,
+            },
+          }
+        );
+        if (response.data.success) {
+          this.fetchGroups();
+        }
+      } catch (error) {
+        console.error("Error adding student to group:", error);
+      }
+    },
   },
 });
