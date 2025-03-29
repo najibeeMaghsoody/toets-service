@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 use Illuminate\Support\Facades\DB;
 use App\Models\Group;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 class UserGroupController extends Controller
@@ -106,41 +107,50 @@ public function updateGroup(Request $request, $groupId)
     }
 
     // Teacher adds student to their group
-    public function addStudentToGroup(Request $request)
+    public function addStudentToGroup(Request $request, $groupId)
     {
-        if ($request->user()->permissions !== 'teacher') {
-            return response()->json(['success' => false, 'message' => 'Geen toegang, alleen docenten mogen dit doen.'], 403);
+        try {
+            if ($request->user()->permissions !== 'teacher') {
+                return response()->json(['success' => false, 'message' => 'Geen toegang, alleen docenten mogen dit doen.'], 403);
+            }
+    
+            $request->validate([
+                'name' => 'required|string',
+                'email' => 'required|email|exists:users,email',
+            ]);
+    
+            $student = User::where('email', $request->email)->first();
+            if (!$student) {
+                return response()->json(['success' => false, 'message' => 'Student niet gevonden.'], 404);
+            }
+    
+            $group = DB::table('user_group')->where('id', $groupId)->first();
+            if (!$group || $group->user_id !== $request->user()->id) {
+                return response()->json(['success' => false, 'message' => 'Je kunt deze student niet aan deze groep toevoegen.'], 403);
+            }
+    
+            $exists = DB::table('studentGroup')
+                ->where('group_id', $groupId)
+                ->where('user_id', $student->id)
+                ->exists();
+    
+            if ($exists) {
+                return response()->json(['success' => false, 'message' => 'Student zit al in de groep.'], 400);
+            }
+    
+            DB::table('studentGroup')->insert([
+                'group_id' => $groupId,
+                'user_id' => $student->id,
+            ]);
+    
+            return response()->json(['success' => true, 'message' => 'Student toegevoegd aan de groep.']);
+    
+        } catch (\Exception $e) {
+            Log::error('Fout bij het toevoegen van een student aan een groep: ' . $e->getMessage());
+            return response()->json(['success' => false, 'message' => 'Er is een fout opgetreden bij het toevoegen van de student aan de groep.'], 500);
         }
-
-        $request->validate([
-            'group_id' => 'required|exists:user_group,id',
-            'user_id' => 'required|exists:users,id',
-        ]);
-
-        // Controleer of de docent de eigenaar is van de groep
-        $group = DB::table('user_group')->where('id', $request->group_id)->first();
-        if (!$group || $group->user_id !== $request->user()->id) {
-            return response()->json(['success' => false, 'message' => 'Je kunt deze student niet aan deze groep toevoegen.'], 403);
-        }
-
-        // Controleer of de gebruiker al in de groep zit
-        $exists = DB::table('studentGroup')
-            ->where('group_id', $request->group_id)
-            ->where('user_id', $request->user_id)
-            ->exists();
-
-        if ($exists) {
-            return response()->json(['success' => false, 'message' => 'Student zit al in de groep.'], 400);
-        }
-
-        // Voeg student toe aan de groep
-        DB::table('studentGroup')->insert([
-            'group_id' => $request->group_id,
-            'user_id' => $request->user_id,
-        ]);
-
-        return response()->json(['success' => true, 'message' => 'Student toegevoegd aan de groep.']);
     }
+    
 
     // Teacher removes student from their group
     public function removeStudentFromGroup(Request $request, $groupId, $userId)
@@ -161,7 +171,7 @@ public function updateGroup(Request $request, $groupId)
             ->delete();
 
         if ($deleted) {
-            return response()->json(['success' => true, 'message' => 'Student verwijderd uit de groep.']);
+            return response()->json(['success' => true, 'message' => 'Student verwijderd uit de groep.'],200);
         } else {
             return response()->json(['success' => false, 'message' => 'Student of groep niet gevonden.'], 404);
         }

@@ -7,32 +7,52 @@ import { useDialogStore } from "@/stores/dialogStore";
 // Stores
 const dialogStore = useDialogStore();
 const groupStoreInstance = groupStore();
+const groupIdToAddStudent = ref(null);
+const studentName = ref("");
+const studentEmail = ref("");
 
 // Refs voor dialog states
-const { isAddGroupDialogOpen, isEditGroupDialogOpen, isDeleteGroupDialogOpen } =
-  storeToRefs(dialogStore);
+const {
+  isAddGroupDialogOpen,
+  isEditGroupDialogOpen,
+  isDeleteGroupDialogOpen,
+  isAddStudentToGroupDialogOpen,
+} = storeToRefs(dialogStore);
 
 // Refs voor inputs en selectie
 const { groups } = storeToRefs(groupStoreInstance);
 const newGroupName = ref("");
 const editGroupName = ref("");
-const groupIdToEdit = ref(null); // Naam veranderd van groupIdToDelete naar groupIdToEdit
+const groupIdToEdit = ref(null);
 const snackbarText = ref("");
 const snackbar = ref(null);
 
+const openAddGroupDialog = () => {
+  console.log("Opening add group dialog");
+  dialogStore.openAddGroupDialog();
+  console.log("Dialog state after opening:", isAddGroupDialogOpen.value);
+};
+
 // Functies om groepen te beheren via de store
 const addGroup = async () => {
-  await groupStoreInstance.addGroup({ name: newGroupName.value });
-  await groupStoreInstance.fetchGroups();
-  closeAddGroupDialog();
-  newGroupName.value = "";
-  snackbarText.value = "Group added successfully";
-  openSnackbar();
+  try {
+    console.log("Adding group with name:", newGroupName.value);
+    await groupStoreInstance.addGroup({ name: newGroupName.value });
+    console.log("Group added, fetching groups...");
+    await groupStoreInstance.fetchGroups();
+    closeAddGroupDialog();
+    newGroupName.value = "";
+    snackbarText.value = "Group added successfully";
+    openSnackbar();
+  } catch (error) {
+    console.error("Error adding group:", error);
+    snackbarText.value = "Failed to add group";
+    openSnackbar();
+  }
 };
 
 const editGroup = async () => {
   await groupStoreInstance.editGroup(groupIdToEdit.value, {
-    // Gebruik groupIdToEdit
     name: editGroupName.value,
   });
   closeEditGroupDialog();
@@ -43,7 +63,6 @@ const editGroup = async () => {
 
 const deleteGroup = async () => {
   await groupStoreInstance.deleteGroup(groupIdToEdit.value);
-  // Verwijder de groep uit de lijst in de frontend zonder herladen
   groups.value = groups.value.filter(
     (group) => group.id !== groupIdToEdit.value
   );
@@ -52,28 +71,75 @@ const deleteGroup = async () => {
   openSnackbar();
 };
 
+// Add student to group
+const addStudentToGroup = async () => {
+  if (!groupIdToAddStudent.value) {
+    console.error("No group selected");
+    return;
+  }
+
+  const studentData = {
+    name: studentName.value,
+    email: studentEmail.value,
+  };
+
+  console.log("Adding student with data:", studentData);
+
+  try {
+    await groupStoreInstance.addStudentToGroup(
+      groupIdToAddStudent.value,
+      studentData
+    );
+    console.log("Student added successfully");
+    closeAddStudentDialog();
+    studentName.value = "";
+    studentEmail.value = "";
+    snackbarText.value = "Student added successfully";
+    openSnackbar();
+  } catch (error) {
+    console.error("Error adding student:", error);
+    snackbarText.value = "Failed to add student";
+    openSnackbar();
+  }
+};
+
 // Snackbar functionaliteit
 const openSnackbar = () => {
   snackbar.value.open();
 };
 
-// Dialog functionaliteit
 const closeAddGroupDialog = () => dialogStore.closeAddGroupDialog();
 const closeEditGroupDialog = () => dialogStore.closeEditGroupDialog();
 const closeDeleteGroupDialog = () => dialogStore.closeDeleteGroupDialog();
+const closeAddStudentDialog = () => dialogStore.closeAddStudentDialog();
 
-const openAddGroupDialog = () => dialogStore.openAddGroupDialog();
+const openAddStudentGroupDialog = (groupId) => {
+  console.log("Opening dialog for group ID:", groupId);
+  groupIdToAddStudent.value = groupId;
+  dialogStore.openAddStudentToGroupDialog();
+  console.log(
+    "Dialog state after opening:",
+    isAddStudentToGroupDialogOpen.value
+  );
+};
+const closeAddStudentToGroupDialog = () => {
+  console.log("Closing add student to group dialog");
+  dialogStore.closeAddStudentToGroupDialog();
+  console.log(
+    "Dialog state after closing:",
+    isAddStudentToGroupDialogOpen.value
+  );
+};
 const openEditGroupDialog = (group) => {
-  groupIdToEdit.value = group.id; // Gebruik groupIdToEdit
+  groupIdToEdit.value = group.id;
   editGroupName.value = group.name;
   dialogStore.openEditGroupDialog();
 };
 
 const openDeleteGroupDialog = (group) => {
-  groupIdToEdit.value = group.id; // Gebruik groupIdToEdit
+  groupIdToEdit.value = group.id;
   dialogStore.openDeleteGroupDialog();
 };
-
 
 onMounted(() => {
   groupStoreInstance.fetchGroups();
@@ -96,6 +162,10 @@ onMounted(() => {
             <mdui-button-icon
               icon="delete"
               @click="openDeleteGroupDialog(group)"
+            />
+            <mdui-button-icon
+              icon="person_add"
+              @click="openAddStudentGroupDialog(group.id)"
             />
           </div>
         </div>
@@ -145,6 +215,25 @@ onMounted(() => {
       <form @submit.prevent="deleteGroup">
         <mdui-button @click="closeDeleteGroupDialog">Close</mdui-button>
         <mdui-button type="submit">Submit</mdui-button>
+      </form>
+    </mdui-dialog>
+
+    <!-- Add student to Group Dialog -->
+    <mdui-dialog
+      v-if="isAddStudentToGroupDialogOpen"
+      headline="Add Student to Group"
+      :open="isAddStudentToGroupDialogOpen"
+      close-on-overlay-click
+    >
+      <form @submit.prevent="addStudentToGroup">
+        <mdui-text-field v-model="studentName" label="Student Name" required />
+        <mdui-text-field
+          v-model="studentEmail"
+          label="Student Email"
+          required
+        />
+        <mdui-button @click="closeAddStudentToGroupDialog">Close</mdui-button>
+        <mdui-button type="submit">Add Student</mdui-button>
       </form>
     </mdui-dialog>
 
