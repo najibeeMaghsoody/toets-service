@@ -1,10 +1,11 @@
 <script setup>
 import { ref, onMounted } from 'vue';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { useStudentStore } from '@/stores/studentStore';
 import axios from 'axios';
 
 const route = useRoute();
+const router = useRouter();
 const studentStore = useStudentStore();
 const exam = ref(null);
 const teacherName = ref('');
@@ -32,6 +33,10 @@ onMounted(async () => {
     }
     loading.value = false;
 });
+
+const startExam = () => {
+    router.push(`/student/exam/${exam.value.id}/take`);
+};
 </script>
 
 <template>
@@ -46,10 +51,10 @@ onMounted(async () => {
                         <span class="font-semibold">{{ exam.status }}</span>
                     </p>
                     <p v-if="exam.status === 'Finished'" class="mt-2 text-lg">Score: <span class="font-semibold">{{
-                        exam.score }}</span></p>
+                            exam.score }}</span></p>
                     <p v-if="exam.status === 'To Do'" class="mt-2 text-lg font-semibold">Due: <span
                             class="font-semibold">{{
-                                exam.start_time }}</span></p>
+                            exam.start_time }}</span></p>
                     <md-linear-progress v-if="exam.status === 'In Progress'" class="mt-2" four-color
                         :value="exam.progress / 100"></md-linear-progress>
                     <p v-if="exam.status === 'In Progress'" class="mt-2 text-lg">
@@ -61,7 +66,8 @@ onMounted(async () => {
                     </p>
                 </div>
                 <div class="mt-6 flex justify-center gap-4">
-                    <mdui-button variant="filled" color="primary" v-if="exam.status === 'To Do'">Start
+                    <mdui-button variant="filled" color="primary" @click="startExam"
+                        v-if="exam.status === 'To Do'">Start
                         Exam</mdui-button>
                     <mdui-button variant="filled" color="secondary" v-else-if="exam.status === 'In Progress'">Continue
                         Exam</mdui-button>
