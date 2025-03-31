@@ -19,6 +19,6 @@ class Question extends Model
 
     public function answers()
     {
-        return $this->hasMany(AnswerOption::class, 'question_id');
+        return $this->hasMany(AnswerOption::class, 'question_id')->orderBy('id');
     }
 }

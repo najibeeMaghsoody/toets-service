@@ -221,5 +221,21 @@ export const useTeacherStore = defineStore("teacherStore", {
                 throw error;
             }
         },
+        async fetchQuestionsWithAnswers(examId) {
+            try {
+                const response = await axios.get(
+                    `${import.meta.env.VITE_API_URL}/api/exam/${examId}/questions-with-answers`,
+                    {
+                        headers: {
+                            Authorization: `Bearer ${this.token}`,
+                        },
+                    }
+                );
+                return response.data;
+            } catch (error) {
+                console.error("Error fetching questions with answers:", error);
+                throw error;
+            }
+        },
     }
 });

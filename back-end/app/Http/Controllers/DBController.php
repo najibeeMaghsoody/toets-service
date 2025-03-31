@@ -79,6 +79,17 @@ class DBController extends Controller
             $model = Exam::findOrFail($id);
         } elseif ($item === 'questions') {
             $model = Question::findOrFail($id);
+
+            // Handle order_index update for questions
+            if ($request->has('order_index')) {
+                $newOrderIndex = $request->input('order_index');
+                $examId = $model->exam_id;
+
+                Question::where('exam_id', $examId)
+                    ->where('id', '!=', $id)
+                    ->where('order_index', $newOrderIndex)
+                    ->update(['order_index' => $model->order_index]);
+            }
         } elseif ($item === 'answeroption') {
             $model = AnswerOption::findOrFail($id);
         } elseif ($item === 'users') {
@@ -90,6 +101,7 @@ class DBController extends Controller
         $model->update($request->all());
         return response()->json($model);
     }
+
     public function postItem(Request $request, $item)
     {
         try {
@@ -125,6 +137,11 @@ class DBController extends Controller
 
                 case 'questions':
                     $data['order_index'] = Question::where('exam_id', $data['exam_id'])->max('order_index') + 1;
+                    break;
+
+                case 'answeroption':
+                    // Remove 'order_index' if it exists in the request
+                    unset($data['order_index']);
                     break;
 
                 case 'examassignment':
@@ -215,7 +232,7 @@ class DBController extends Controller
             ], 500);
         }
     }
-    
+
     public function getStudentExams($studentId)
     {
         $exams = DB::table('examassignment')

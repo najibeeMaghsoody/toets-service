@@ -6,7 +6,6 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\DB;
 
 use App\Http\Controllers\DBController;
-use App\Http\Controllers\StatisticsController;
 use App\Models\User;
 use App\Models\Exam;
 use App\Models\Question;
@@ -58,11 +57,6 @@ Route::post('/register', function (Request $request) use ($controller) {
 Route::middleware('auth:sanctum')->get('/exam/{examId}/questions', function ($examId) {
     $questions = Question::where('exam_id', $examId)->get();
     return response()->json($questions); // Return the questions directly as an array
-});
-
-Route::middleware('auth:sanctum')->get('/statistics', function (Request $request) {
-    $controller = new StatisticsController();
-    return $controller->getStatistics($request);
 });
 
 Route::middleware('auth:sanctum')->get('/student/{studentId}/exams', function ($studentId) use ($controller) {
