@@ -29,6 +29,9 @@ onMounted(() => {
 
 <template>
     <mdui-top-app-bar>
+        <mdui-button-icon v-if="$route.path.startsWith('/student/exam/')" icon="arrow_back" @click="$router.push('/')" />
+        <mdui-top-app-bar-title v-if="$route.path.startsWith('/student/exam/')" class="select-none">Exam
+            Page</mdui-top-app-bar-title>
         <mdui-top-app-bar-title v-if="permission === 'admin'" class="ml-20 select-none">Admin
             Dashboard</mdui-top-app-bar-title>
         <mdui-top-app-bar-title v-if="permission === 'teacher'" class="ml-20 select-none">Teacher

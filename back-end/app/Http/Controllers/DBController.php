@@ -22,7 +22,8 @@ class DBController extends Controller
         'questions',
         'answeroption',
         'user_group', // Add user_group to the dynamic items
-        'examassignment', // Add examassignment to the dynamic items
+        'examassignment',
+
     ];
 
     public function getItems(){
@@ -129,7 +130,7 @@ class DBController extends Controller
                 case 'examassignment':
                     $request->validate([
                         'exam_id' => 'required|exists:exam,id',
-                        'group_id' => 'required|exists:user_group,id',
+                        'group_id' => 'nullable|exists:user_group,id',
                         'student_id' => 'nullable|exists:users,id',
                         'start_time' => 'required|date',
                         'end_time' => 'required|date|after:start_time',
@@ -214,5 +215,19 @@ class DBController extends Controller
             ], 500);
         }
     }
+    
+    public function getStudentExams($studentId)
+    {
+        $exams = DB::table('examassignment')
+            ->join('exam', 'examassignment.exam_id', '=', 'exam.id')
+            ->leftJoin('examattempt', function ($join) use ($studentId) {
+                $join->on('exam.id', '=', 'examattempt.exam_id')
+                    ->where('examattempt.student_id', '=', $studentId);
+            })
+            ->where('examassignment.student_id', $studentId)
+            ->select('exam.*', 'examassignment.*', 'examattempt.*')
+            ->get();
 
+        return response()->json($exams);
+    }
 }
