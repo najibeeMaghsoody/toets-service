@@ -1,7 +1,10 @@
 <script>
 import axios from 'axios';
+import { mapActions, mapState } from 'pinia';
 import router from '@/router';
 import Cookies from 'js-cookie';
+
+import { useAdminStore } from '@/stores/adminStore.js';
 
 export default {
     components: {
@@ -11,11 +14,23 @@ export default {
             permission: Cookies.get('permission'),
         };
     },
+    computed: {
+        ...mapState(useAdminStore, ['statistics', 'permissionDenied']),
+    },
     mounted() {
-        console.log(this.permission)
+        this.fetchStatistics();
     },
     methods: {
-        
+        ...mapActions(useAdminStore, ['fetchStatisticsApi']),
+        async fetchStatistics() {
+            try {
+                await this.fetchStatisticsApi();
+            } catch (error) {
+                console.error('Error fetching statistics:', error);
+            } finally {
+                this.loading = false;
+            }
+        }
     }
 };
 </script>

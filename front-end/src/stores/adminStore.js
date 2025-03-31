@@ -6,6 +6,7 @@ export const useAdminStore = defineStore("apiStore", {
     state: () => ({
         teachers: [],
         students: [],
+        statistics: [],	
         permissionDenied: false,
     }),
     getters: {
@@ -144,6 +145,22 @@ export const useAdminStore = defineStore("apiStore", {
             } catch (error) {
                 this.permissionDenied = true;
                 console.error("Error inserting students from CSV:", error);
+            }
+        },
+        async fetchStatisticsApi() {
+            try {
+                const response = await axios.get(
+                    import.meta.env.VITE_API_URL + "/api/statistics",
+                    {
+                        headers: {
+                            Authorization: `Bearer ${this.token}`,
+                        },
+                    }
+                );
+                this.statistics = response.data;
+            } catch (error) {
+                this.permissionDenied = true;
+                console.error("Error fetching statistics:", error);
             }
         },
     },

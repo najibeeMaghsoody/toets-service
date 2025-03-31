@@ -20,6 +20,7 @@ class StatisticsController extends Controller
     public function getStatistics(Request $request)
     {
         $examCount = Exam::count();
+        $examsDoneCount = ExamAttempt::count();
 
         $correctAnswers = StudentAnswer::where('is_correct', true)->count();
         $incorrectAnswers = StudentAnswer::where('is_correct', false)->count();
