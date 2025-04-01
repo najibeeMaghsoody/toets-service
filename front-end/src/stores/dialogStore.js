@@ -1,3 +1,4 @@
+// useDialogStore.js (unchanged)
 import { defineStore } from "pinia";
 
 export const useDialogStore = defineStore("dialogStore", {
@@ -10,6 +11,8 @@ export const useDialogStore = defineStore("dialogStore", {
     isEditGroupDialogOpen: false,
     isDeleteGroupDialogOpen: false,
     isAddStudentToGroupDialogOpen: false,
+    isEditStudentDialogOpen: false,
+    isDeleteStudentDialogOpen: false,
   }),
   actions: {
     openAddTeacherDialog() {
@@ -53,6 +56,18 @@ export const useDialogStore = defineStore("dialogStore", {
     },
     closeAddStudentToGroupDialog() {
       this.isAddStudentToGroupDialogOpen = false;
+    },
+    openEditStudentDialog() {
+      this.isEditStudentDialogOpen = true;
+    },
+    closeEditStudentDialog() {
+      this.isEditStudentDialogOpen = false;
+    },
+    openDeleteStudentDialog() {
+      this.isDeleteStudentDialogOpen = true;
+    },
+    closeDeleteStudentDialog() {
+      this.isDeleteStudentDialogOpen = false;
     },
   },
 });
