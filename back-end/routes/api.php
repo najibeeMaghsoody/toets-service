@@ -56,39 +56,10 @@ Route::post('/register', function (Request $request) use ($controller) {
     return $controller->register($request);
 });
 
-Route::middleware('auth:sanctum')->post('/students/import', function (Request $request) use ($controller) {
-    return $controller->importStudents($request);
-});
-
 Route::middleware('auth:sanctum')->get('/exam/{examId}/questions', function ($examId) {
     $questions = Question::where('exam_id', $examId)->get();
     return response()->json($questions); // Return the questions directly as an array
 });
-
-Route::middleware('auth:sanctum')->get('/questions/{questionId}/answeroption', function ($questionId) {
-    $answers = AnswerOption::where('question_id', $questionId)->get();
-    return response()->json($answers);
-});
-
-Route::middleware('auth:sanctum')->post('/question', function (Request $request) use ($controller) {
-    return $controller->postItem($request, 'question');
-});
-
-Route::middleware('auth:sanctum')->get('/{item}/{id?}', function (Request $request, $item, $id = null) use ($controller) {
-    return $controller->getItem($request, $item, $id);
-})->where('item', implode('|', $controller->getItems()));
-
-Route::middleware('auth:sanctum')->post('/{item}', function (Request $request, $item) use ($controller) {
-    return $controller->postItem($request, $item);
-})->where('item', implode('|', $controller->getItems()));
-
-Route::middleware('auth:sanctum')->put('/{item}/{id}', function (Request $request, $item, $id) use ($controller) {
-    return $controller->updateItem($request, $item, $id);
-})->where('item', implode('|', $controller->getItems()));
-
-Route::middleware('auth:sanctum')->delete('/{item}/{id}', function (Request $request, $item, $id) use ($controller) {
-    return $controller->deleteItem($request, $item, $id);
-})->where('item', implode('|', $controller->getItems()));
 
 Route::middleware('auth:sanctum')->get('/student/{studentId}/exams', function ($studentId) {
     $exams = DB::table('examassignment')
@@ -102,6 +73,36 @@ Route::middleware('auth:sanctum')->get('/student/{studentId}/exams', function ($
         ->get();
     return response()->json($exams);
 });
+
+Route::middleware('auth:sanctum')->get('/questions/{questionId}/answeroption', function ($questionId) {
+    $answers = AnswerOption::where('question_id', $questionId)->get();
+    return response()->json($answers);
+});
+
+Route::middleware('auth:sanctum')->post('/question', function (Request $request) use ($controller) {
+    return $controller->postItem($request, 'question');
+});
+
+Route::middleware('auth:sanctum')->get('/{item}/{id?}', function (Request $request, $item, $id = null) use ($controller) {
+    return $controller->getItem($request, $item, $id);
+})->where('item', implode('|', $controller->getItems()) . '|user_group');
+
+Route::middleware('auth:sanctum')->post('/{item}', function (Request $request, $item) use ($controller) {
+    return $controller->postItem($request, $item);
+})->where('item', implode('|', $controller->getItems()));
+
+Route::middleware('auth:sanctum')->put('/{item}/{id}', function (Request $request, $item, $id) use ($controller) {
+    return $controller->updateItem($request, $item, $id);
+})->where('item', implode('|', $controller->getItems()));
+
+Route::middleware('auth:sanctum')->delete('/{item}/{id}', function (Request $request, $item, $id) use ($controller) {
+    return $controller->deleteItem($request, $item, $id);
+})->where('item', implode('|', $controller->getItems()));
+
+Route::middleware('auth:sanctum')->post('/examassignment', function (Request $request) use ($controller) {
+    return $controller->postItem($request, 'examassignment');
+}); // <-- Gesloten haakje toegevoegd hier
+
 Route::middleware(['auth:sanctum'])->get('/user', function (Request $request) {
     return response()->json($request->user());
 });
@@ -110,11 +111,7 @@ Route::middleware(['auth:sanctum'])->group(function () {
     Route::post('/add-groups', [UserGroupController::class, 'createGroup']); // Alleen docenten
     Route::get('/{id}/groups', [UserGroupController::class, 'getGroups']); // Overzicht van groepen
     Route::put('/groups/{id}', [UserGroupController::class, 'updateGroup']);
-    Route::delete('/groups/{id}', [UserGroupController::class, 'deleteGroup']);
-    Route::post('/groups/{groupId}/student', [UserGroupController::class, 'addStudentToGroup']); 
-    Route::get('/groups/{groupId}/users', [UserGroupController::class, 'getStudentInGroups']);
-    Route::delete('/groups/{groupId}/delete/{userId}', [UserGroupController::class, 'deleteStudent']);
-    Route::put('/groups/{groupId}/edit/{userId}', [UserGroupController::class, 'updateStudent']); 
-   
-
+    Route::delete('/groups/{id}', [UserGroupController::class, 'deleteGroup']); // Alleen docenten
+    Route::post('/groups/add-student', [UserGroupController::class, 'addStudentToGroup']); // Alleen docenten
+    Route::delete('/groups/{groupId}/remove-student/{userId}', [UserGroupController::class, 'removeStudentFromGroup']); // Alleen docenten
 });

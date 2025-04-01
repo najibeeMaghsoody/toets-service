@@ -1,4 +1,5 @@
 <script>
+import axios from 'axios'; // Import axios
 import { mapActions, mapState } from 'pinia';
 import { useTeacherStore } from '@/stores/teacherStore.js';
 import Spinner from '@/components/Spinner.vue';
@@ -14,20 +15,35 @@ export default {
             editingExamQuestions: [],
             showEditExamModal: false,
             showAddExamModal: false,
-            showDeleteConfirmModal: false, // State for delete confirmation modal
-            examToDelete: null, // State to track which exam to delete
+            showDeleteConfirmModal: false,
+            examToDelete: null,
             newExamTitle: '',
             newExamDescription: '',
             permissionDenied: false,
             loading: true,
             loadingQuestions: false,
+            showAssignToGroupModal: false,
+            showAssignToStudentModal: false,
+            selectedExamId: null,
+            selectedGroupId: null,
+            selectedStudentId: null,
+            assignStartTime: '',
+            assignEndTime: '',
+            assignMaxMistakes: 0,
+            assignErrors: {
+                group: false,
+                startTime: false,
+                endTime: false,
+                maxMistakes: false,
+            },
         };
     },
     computed: {
-        ...mapState(useTeacherStore, ['exams', 'permissionDenied']),
+        ...mapState(useTeacherStore, ['exams', 'permissionDenied', 'groups', 'students', 'token']), // Include token in computed properties
     },
     mounted() {
         this.loadExams();
+        this.loadGroupsAndStudents();
     },
     watch: {
         permissionDenied(newValue) {
@@ -52,6 +68,8 @@ export default {
             'createQuestion',
             'createAnswer',
             'deleteExam',
+            'fetchGroups',
+            'fetchStudents',
         ]),
         async loadExams() {
             try {
@@ -61,6 +79,14 @@ export default {
                 this.permissionDenied = true;
             } finally {
                 this.loading = false;
+            }
+        },
+        async loadGroupsAndStudents() {
+            try {
+                await this.fetchGroups();
+                await this.fetchStudents();
+            } catch (error) {
+                console.error("Error loading groups or students:", error);
             }
         },
         async openEditExamModal(exam) {
@@ -162,7 +188,75 @@ export default {
             } catch (error) {
                 console.error('Error creating new exam:', error);
             }
-        }
+        },
+        openAssignToGroupModal(examId) {
+            this.selectedExamId = examId;
+            this.assignStartTime = '';
+            this.assignEndTime = '';
+            this.assignMaxMistakes = 0;
+            this.showAssignToGroupModal = true;
+        },
+        openAssignToStudentModal(examId) {
+            this.selectedExamId = examId;
+            this.showAssignToStudentModal = true;
+        },
+        closeAssignToGroupModal() {
+            this.showAssignToGroupModal = false;
+            this.selectedExamId = null;
+            this.selectedGroupId = null;
+        },
+        closeAssignToStudentModal() {
+            this.showAssignToStudentModal = false;
+            this.selectedExamId = null;
+            this.selectedStudentId = null;
+        },
+        async assignToGroup() {
+            // Reset validation errors
+            this.assignErrors.group = !this.selectedGroupId;
+            this.assignErrors.startTime = !this.assignStartTime;
+            this.assignErrors.endTime = !this.assignEndTime;
+            this.assignErrors.maxMistakes = this.assignMaxMistakes === null || this.assignMaxMistakes === '';
+
+            // If any field is invalid, stop submission
+            if (this.assignErrors.group || this.assignErrors.startTime || this.assignErrors.endTime || this.assignErrors.maxMistakes) {
+                console.error("All fields are required.");
+                return;
+            }
+
+            try {
+                const startTime = this.assignStartTime.replace('T', ' '); // Format to MySQL DATETIME
+                const endTime = this.assignEndTime.replace('T', ' '); // Format to MySQL DATETIME
+
+                await axios.post(
+                    `${import.meta.env.VITE_API_URL}/api/examassignment`,
+                    {
+                        exam_id: this.selectedExamId,
+                        group_id: this.selectedGroupId,
+                        start_time: startTime,
+                        end_time: endTime,
+                        max_allowed_mistakes: this.assignMaxMistakes,
+                    },
+                    {
+                        headers: {
+                            Authorization: `Bearer ${this.token}`, // Use the token from the teacherStore
+                        },
+                    }
+                );
+
+                console.log(`Assigned exam ${this.selectedExamId} to group ${this.selectedGroupId}`);
+                this.closeAssignToGroupModal();
+            } catch (error) {
+                console.error("Error assigning to group:", error);
+            }
+        },
+        async assignToStudent() {
+            try {
+                console.log(`Assigning exam ${this.selectedExamId} to student ${this.selectedStudentId}`);
+                this.closeAssignToStudentModal();
+            } catch (error) {
+                console.error("Error assigning to student:", error);
+            }
+        },
     }
 };
 </script>
@@ -174,7 +268,7 @@ export default {
         <Spinner v-if="loading" />
         <div class="mdui-grid gap-4 grid grid-cols-auto-fill"
             style="grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));">
-            <mdui-card v-for="exam in exams" :key="exam.id" class="p-4 rounded-lg card-background select-none flex flex-col border border-gray-300">
+            <mdui-card v-for="exam in exams" :key="exam.id" class="p-4 rounded-lg card-background select-none flex flex-col border border-gray-300 relative">
                 <div class="relative w-full flex justify-between items-center">
                     <h3>{{ exam.title }}</h3>
                     <div>
@@ -183,6 +277,15 @@ export default {
                     </div>
                 </div>
                 <p>{{ exam.description }}</p>
+                <div class="absolute bottom-2 right-2">
+                    <mdui-dropdown>
+                        <mdui-button slot="trigger" class="mdui-btn-icon m-0 p-0">Assign</mdui-button>
+                        <mdui-menu>
+                            <mdui-menu-item @click="openAssignToGroupModal(exam.id)">To group</mdui-menu-item>
+                            <mdui-menu-item @click="openAssignToStudentModal(exam.id)">To student</mdui-menu-item>
+                        </mdui-menu>
+                    </mdui-dropdown>
+                </div>
             </mdui-card>
             <!-- Add Exam Card -->
             <mdui-card @click="openAddExamModal" class="p-4 rounded-lg card-background select-none flex flex-col justify-center items-center border border-gray-300 cursor-pointer">
@@ -205,7 +308,11 @@ export default {
                         <ul>
                             <li v-for="(answer, aIndex) in question.answers" :key="answer.id" class="flex items-center mb-2">
                                 <mdui-text-field label="Answer" v-model="answer.text" class="flex-1 mr-2" />
-                                <mdui-checkbox v-model="answer.is_correct">Correct</mdui-checkbox>
+                                <mdui-checkbox 
+                                    :checked="answer.is_correct === 1" 
+                                    @change="answer.is_correct = $event.target.checked ? 1 : 0">
+                                    Correct
+                                </mdui-checkbox>
                                 <mdui-button-icon icon="delete" @click="removeAnswer(qIndex, aIndex)" />
                             </li>
                         </ul>
@@ -248,6 +355,67 @@ export default {
                 <mdui-button @click="deleteExamById" class="mdui-color-red">Delete</mdui-button>
             </mdui-dialog-actions>
         </mdui-dialog>
+
+        <!-- Assign to Group Modal -->
+        <mdui-dialog :open="showAssignToGroupModal" @close="closeAssignToGroupModal" class="m-4">
+            <div class="mdui-dialog-title">Assign to Group</div>
+            <div class="mdui-dialog-content">
+                <select v-model="selectedGroupId" class="mdui-select">
+                    <option disabled value="">Select a group</option>
+                    <option v-for="group in groups" :key="group.id" :value="group.id">
+                        {{ group.name }}
+                    </option>
+                </select>
+                <span v-if="assignErrors.group" class="text-red-500 text-sm">Group is required.</span>
+
+                <mdui-text-field
+                    label="Start Time"
+                    type="datetime-local"
+                    v-model="assignStartTime"
+                    class="mt-4"
+                />
+                <span v-if="assignErrors.startTime" class="text-red-500 text-sm">Start time is required.</span>
+
+                <mdui-text-field
+                    label="End Time"
+                    type="datetime-local"
+                    v-model="assignEndTime"
+                    class="mt-4"
+                />
+                <span v-if="assignErrors.endTime" class="text-red-500 text-sm">End time is required.</span>
+
+                <mdui-text-field
+                    label="Max Allowed Mistakes"
+                    type="number"
+                    v-model="assignMaxMistakes"
+                    class="mt-4"
+                />
+                <span v-if="assignErrors.maxMistakes" class="text-red-500 text-sm">Max allowed mistakes is required.</span>
+            </div>
+            <hr class="border-gray-300 my-4" />
+            <mdui-dialog-actions class="mt-4">
+                <mdui-button @click="closeAssignToGroupModal" class="mr-2">Cancel</mdui-button>
+                <mdui-button @click="assignToGroup">Assign</mdui-button>
+            </mdui-dialog-actions>
+        </mdui-dialog>
+
+        <!-- Assign to Student Modal -->
+        <mdui-dialog :open="showAssignToStudentModal" @close="closeAssignToStudentModal" class="m-4">
+            <div class="mdui-dialog-title">Assign to Student</div>
+            <div class="mdui-dialog-content">
+                <select v-model="selectedStudentId" class="mdui-select">
+                    <option disabled value="">Select a student</option>
+                    <option v-for="student in students" :key="student.id" :value="student.id">
+                        {{ student.name }}
+                    </option>
+                </select>
+            </div>
+            <hr class="border-gray-300 my-4" />
+            <mdui-dialog-actions class="mt-4">
+                <mdui-button @click="closeAssignToStudentModal" class="mr-2">Cancel</mdui-button>
+                <mdui-button @click="assignToStudent">Assign</mdui-button>
+            </mdui-dialog-actions>
+        </mdui-dialog>
     </div>
     <mdui-snackbar class="apiCallFailed bg-red-300" closeable>❌ Failed to load Exams</mdui-snackbar>
 </template>
@@ -262,9 +430,14 @@ export default {
 
 .mdui-card {
     transition: transform 0.2s;
+    position: relative;
 }
 
 .mdui-card:hover {
     transform: scale(1.05);
+}
+
+.mdui-card .absolute {
+    position: absolute;
 }
 </style>

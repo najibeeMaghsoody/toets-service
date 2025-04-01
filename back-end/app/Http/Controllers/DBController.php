@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Models\Exam;
 use App\Models\Question;
 use App\Models\AnswerOption;
+use App\Models\ExamAssignment;
 
 class DBController extends Controller
 {
@@ -20,7 +21,8 @@ class DBController extends Controller
         'exam',
         'questions',
         'answeroption',
-
+        'user_group', // Add user_group to the dynamic items
+        'examassignment', // Add examassignment to the dynamic items
     ];
 
     public function getItems(){
@@ -124,6 +126,17 @@ class DBController extends Controller
                     $data['order_index'] = Question::where('exam_id', $data['exam_id'])->max('order_index') + 1;
                     break;
 
+                case 'examassignment':
+                    $request->validate([
+                        'exam_id' => 'required|exists:exam,id',
+                        'group_id' => 'required|exists:user_group,id',
+                        'student_id' => 'nullable|exists:users,id',
+                        'start_time' => 'required|date',
+                        'end_time' => 'required|date|after:start_time',
+                        'max_allowed_mistakes' => 'nullable|integer|min:0',
+                    ]);
+                    $assignment = ExamAssignment::create($data);
+                    return response()->json(['success' => true, 'item' => $assignment], 200);
             }
 
             $id = DB::table($item)->insertGetId($data);
@@ -199,55 +212,6 @@ class DBController extends Controller
                 'error' => 'Failed to register user',
                 'message' => $e->getMessage(),
             ], 500);
-        }
-    }
-
-    public function importStudents(Request $request) {
-        try {
-            $user = Auth::user();
-            if (!$user || $user->permissions !== 'admin') {
-                return response()->json(['success' => false, 'message' => 'Unauthorized'], 403);
-            }
-
-            // Validate the uploaded file
-            $request->validate([
-                'file' => 'required|file|mimes:csv,txt|max:2048',
-            ]);
-
-            // Read the uploaded file
-            $file = $request->file('file');
-            $fileHandle = fopen($file->getRealPath(), 'r');
-            if (!$fileHandle) {
-                return response()->json(['success' => false, 'error' => 'Failed to read file'], 500);
-            }
-
-            $students = [];
-
-
-            while (($row = fgetcsv($fileHandle, 0, ';')) !== false) {
-                if (count($row) < 3) {
-                    continue;
-                }
-
-                $students[] = [
-                    'name' => preg_replace('/^\xEF\xBB\xBF/', '', trim($row[0])),
-                    'email' => trim($row[1]),
-                    'password' => Hash::make(trim($row[2])), // Hash the password
-                    'permissions' => 'student',
-                ];
-            }
-            fclose($fileHandle);
-
-            // Insert students into the database
-            DB::table('users')->insert($students);
-
-            return response()->json([
-                'success' => true,
-                'message' => 'Successfully added ' . count($students) . ' students'
-            ], 200);
-        } catch (\Exception $e) {
-            Log::error('Failed to import students: ' . $e->getMessage());
-            return response()->json(['success' => false, 'error' => 'Failed to import students', 'message' => $e->getMessage()], 500);
         }
     }
 
