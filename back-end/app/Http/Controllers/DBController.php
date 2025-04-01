@@ -22,7 +22,8 @@ class DBController extends Controller
         'questions',
         'answeroption',
         'user_group', // Add user_group to the dynamic items
-        'examassignment', // Add examassignment to the dynamic items
+        'examassignment',
+
     ];
 
     public function getItems(){
@@ -78,6 +79,17 @@ class DBController extends Controller
             $model = Exam::findOrFail($id);
         } elseif ($item === 'questions') {
             $model = Question::findOrFail($id);
+
+            // Handle order_index update for questions
+            if ($request->has('order_index')) {
+                $newOrderIndex = $request->input('order_index');
+                $examId = $model->exam_id;
+
+                Question::where('exam_id', $examId)
+                    ->where('id', '!=', $id)
+                    ->where('order_index', $newOrderIndex)
+                    ->update(['order_index' => $model->order_index]);
+            }
         } elseif ($item === 'answeroption') {
             $model = AnswerOption::findOrFail($id);
         } elseif ($item === 'users') {
@@ -89,6 +101,7 @@ class DBController extends Controller
         $model->update($request->all());
         return response()->json($model);
     }
+
     public function postItem(Request $request, $item)
     {
         try {
@@ -126,10 +139,15 @@ class DBController extends Controller
                     $data['order_index'] = Question::where('exam_id', $data['exam_id'])->max('order_index') + 1;
                     break;
 
+                case 'answeroption':
+                    // Remove 'order_index' if it exists in the request
+                    unset($data['order_index']);
+                    break;
+
                 case 'examassignment':
                     $request->validate([
                         'exam_id' => 'required|exists:exam,id',
-                        'group_id' => 'required|exists:user_group,id',
+                        'group_id' => 'nullable|exists:user_group,id',
                         'student_id' => 'nullable|exists:users,id',
                         'start_time' => 'required|date',
                         'end_time' => 'required|date|after:start_time',
@@ -215,4 +233,18 @@ class DBController extends Controller
         }
     }
 
+    public function getStudentExams($studentId)
+    {
+        $exams = DB::table('examassignment')
+            ->join('exam', 'examassignment.exam_id', '=', 'exam.id')
+            ->leftJoin('examattempt', function ($join) use ($studentId) {
+                $join->on('exam.id', '=', 'examattempt.exam_id')
+                    ->where('examattempt.student_id', '=', $studentId);
+            })
+            ->where('examassignment.student_id', $studentId)
+            ->select('exam.*', 'examassignment.*', 'examattempt.*')
+            ->get();
+
+        return response()->json($exams);
+    }
 }

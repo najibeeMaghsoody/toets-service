@@ -3,13 +3,11 @@ import axios from 'axios';
 import router from '@/router';
 import Cookies from 'js-cookie';
 import AdminPage from '@/components/admin/AdminPage.vue';
-import TeachersPage from '@/components/admin/TeacherPage.vue';
 import StudentDashboard from '@/components/student/StudentDashboard.vue';
 
 export default {
     components: {
         AdminPage,
-        TeachersPage,
         StudentDashboard,
     },
     data() {
@@ -31,7 +29,7 @@ export default {
         <StudentDashboard />
     </div>
     <div class="teacher" v-else-if="permission === 'teacher'">
-        <TeachersPage />
+        
     </div>
     <div class="admin" v-else-if="permission === 'admin'">
         <AdminPage />

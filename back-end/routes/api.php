@@ -57,21 +57,23 @@ Route::post('/register', function (Request $request) use ($controller) {
 });
 
 Route::middleware('auth:sanctum')->get('/exam/{examId}/questions', function ($examId) {
-    $questions = Question::where('exam_id', $examId)->get();
-    return response()->json($questions); // Return the questions directly as an array
+    $user = Auth::user();
+
+    $questions = Question::where('exam_id', $examId)
+        ->with(['answers' => function ($query) use ($user) {
+            if ($user->permissions === 'student') {
+                $query->select('id', 'question_id', 'text');
+            } else {
+                $query->select('id', 'question_id', 'text', 'is_correct');
+            }
+        }])
+        ->get();
+
+    return response()->json($questions);
 });
 
-Route::middleware('auth:sanctum')->get('/student/{studentId}/exams', function ($studentId) {
-    $exams = DB::table('examassignment')
-        ->join('exam', 'examassignment.exam_id', '=', 'exam.id')
-        ->leftJoin('examattempt', function ($join) use ($studentId) {
-            $join->on('exam.id', '=', 'examattempt.exam_id')
-                ->where('examattempt.student_id', '=', $studentId);
-        })
-        ->where('examassignment.student_id', $studentId)
-        ->select('exam.*', 'examassignment.*', 'examattempt.*')
-        ->get();
-    return response()->json($exams);
+Route::middleware('auth:sanctum')->get('/student/{studentId}/exams', function ($studentId) use ($controller) {
+    return $controller->getStudentExams($studentId);
 });
 
 Route::middleware('auth:sanctum')->get('/questions/{questionId}/answeroption', function ($questionId) {

@@ -36,6 +36,18 @@ export default {
                 endTime: false,
                 maxMistakes: false,
             },
+            assignStudentId: null,
+            assignStudentStartTime: '',
+            assignStudentEndTime: '',
+            assignStudentMaxMistakes: 0,
+            assignStudentErrors: {
+                student: false,
+                startTime: false,
+                endTime: false,
+                maxMistakes: false,
+            },
+            assignErrorMessage: '', // For group assignment errors
+            assignStudentErrorMessage: '', // For student assignment errors
         };
     },
     computed: {
@@ -96,10 +108,11 @@ export default {
             this.loadingQuestions = true;
             try {
                 const questions = await this.fetchExamQuestions(exam.id);
-                for (const question of questions) {
+                // Sort questions by order_index
+                this.editingExamQuestions = questions.sort((a, b) => a.order_index - b.order_index);
+                for (const question of this.editingExamQuestions) {
                     question.answers = await this.fetchQuestionAnswers(question.id);
                 }
-                this.editingExamQuestions = questions;
             } catch (error) {
                 console.error('Error fetching exam questions and answers:', error);
             } finally {
@@ -116,17 +129,18 @@ export default {
             try {
                 await this.updateExam(this.editingExamId, { title: this.editingExamName });
                 for (const [index, question] of this.editingExamQuestions.entries()) {
+                    question.order_index = index; // Ensure order_index is updated before saving
                     if (question.id) {
-                        await this.updateQuestion(question.id, { text: question.text, order_index: index });
+                        await this.updateQuestion(question.id, { text: question.text, order_index: question.order_index });
                     } else {
-                        const newQuestion = await this.createQuestion({ exam_id: this.editingExamId, text: question.text, order_index: index });
+                        const newQuestion = await this.createQuestion({ exam_id: this.editingExamId, text: question.text, order_index: question.order_index });
                         question.id = newQuestion.id;
                     }
-                    for (const answer of question.answers) {
+                    for (const [answerIndex, answer] of question.answers.entries()) {
                         if (answer.id) {
-                            await this.updateAnswer(answer.id, { text: answer.text, is_correct: answer.is_correct });
+                            await this.updateAnswer(answer.id, { text: answer.text, is_correct: answer.is_correct, order_index: answerIndex });
                         } else {
-                            await this.createAnswer({ question_id: question.id, text: answer.text, is_correct: answer.is_correct });
+                            await this.createAnswer({ question_id: question.id, text: answer.text, is_correct: answer.is_correct, order_index: answerIndex });
                         }
                     }
                 }
@@ -165,10 +179,96 @@ export default {
             });
         },
         removeQuestion(questionIndex) {
-            this.editingExamQuestions.splice(questionIndex, 1);
+            const question = this.editingExamQuestions[questionIndex];
+            if (question.id) {
+                // If the question exists in the database, delete it
+                axios
+                    .delete(`${import.meta.env.VITE_API_URL}/api/questions/${question.id}`, {
+                        headers: {
+                            Authorization: `Bearer ${this.token}`,
+                        },
+                    })
+                    .then(() => {
+                        this.editingExamQuestions.splice(questionIndex, 1);
+                        console.log(`Question ${question.id} deleted successfully.`);
+                    })
+                    .catch((error) => {
+                        console.error(`Error deleting question ${question.id}:`, error);
+                    });
+            } else {
+                // If the question is not yet saved, simply remove it from the array
+                this.editingExamQuestions.splice(questionIndex, 1);
+            }
         },
         removeAnswer(questionIndex, answerIndex) {
-            this.editingExamQuestions[questionIndex].answers.splice(answerIndex, 1);
+            const answer = this.editingExamQuestions[questionIndex].answers[answerIndex];
+            if (answer.id) {
+                // If the answer exists in the database, delete it
+                axios
+                    .delete(`${import.meta.env.VITE_API_URL}/api/answeroption/${answer.id}`, {
+                        headers: {
+                            Authorization: `Bearer ${this.token}`,
+                        },
+                    })
+                    .then(() => {
+                        this.editingExamQuestions[questionIndex].answers.splice(answerIndex, 1);
+                        console.log(`Answer ${answer.id} deleted successfully.`);
+                    })
+                    .catch((error) => {
+                        console.error(`Error deleting answer ${answer.id}:`, error);
+                    });
+            } else {
+                // If the answer is not yet saved, simply remove it from the array
+                this.editingExamQuestions[questionIndex].answers.splice(answerIndex, 1);
+            }
+        },
+        async moveQuestionUp(index) {
+            if (index > 0) {
+                // Swap questions in the local array
+                const temp = this.editingExamQuestions[index - 1];
+                this.editingExamQuestions[index - 1] = this.editingExamQuestions[index];
+                this.editingExamQuestions[index] = temp;
+
+                // Update order_index in the local array
+                this.editingExamQuestions[index - 1].order_index = index - 1;
+                this.editingExamQuestions[index].order_index = index;
+
+                // Update order_index in the database
+                try {
+                    await this.updateQuestion(this.editingExamQuestions[index - 1].id, {
+                        order_index: this.editingExamQuestions[index - 1].order_index,
+                    });
+                    await this.updateQuestion(this.editingExamQuestions[index].id, {
+                        order_index: this.editingExamQuestions[index].order_index,
+                    });
+                } catch (error) {
+                    console.error("Error updating question order:", error);
+                }
+            }
+        },
+        async moveQuestionDown(index) {
+            if (index < this.editingExamQuestions.length - 1) {
+                // Swap questions in the local array
+                const temp = this.editingExamQuestions[index + 1];
+                this.editingExamQuestions[index + 1] = this.editingExamQuestions[index];
+                this.editingExamQuestions[index] = temp;
+
+                // Update order_index in the local array
+                this.editingExamQuestions[index + 1].order_index = index + 1;
+                this.editingExamQuestions[index].order_index = index;
+
+                // Update order_index in the database
+                try {
+                    await this.updateQuestion(this.editingExamQuestions[index + 1].id, {
+                        order_index: this.editingExamQuestions[index + 1].order_index,
+                    });
+                    await this.updateQuestion(this.editingExamQuestions[index].id, {
+                        order_index: this.editingExamQuestions[index].order_index,
+                    });
+                } catch (error) {
+                    console.error("Error updating question order:", error);
+                }
+            }
         },
         openAddExamModal() {
             this.showAddExamModal = true;
@@ -198,6 +298,10 @@ export default {
         },
         openAssignToStudentModal(examId) {
             this.selectedExamId = examId;
+            this.assignStudentId = null;
+            this.assignStudentStartTime = '';
+            this.assignStudentEndTime = '';
+            this.assignStudentMaxMistakes = 0;
             this.showAssignToStudentModal = true;
         },
         closeAssignToGroupModal() {
@@ -219,7 +323,7 @@ export default {
 
             // If any field is invalid, stop submission
             if (this.assignErrors.group || this.assignErrors.startTime || this.assignErrors.endTime || this.assignErrors.maxMistakes) {
-                console.error("All fields are required.");
+                this.assignErrorMessage = "All fields are required.";
                 return;
             }
 
@@ -246,14 +350,47 @@ export default {
                 console.log(`Assigned exam ${this.selectedExamId} to group ${this.selectedGroupId}`);
                 this.closeAssignToGroupModal();
             } catch (error) {
+                this.assignErrorMessage = error.response?.data?.message || error.response?.data?.error || "An error occurred while assigning to group.";
                 console.error("Error assigning to group:", error);
             }
         },
         async assignToStudent() {
+            // Reset validation errors
+            this.assignStudentErrors.student = !this.assignStudentId;
+            this.assignStudentErrors.startTime = !this.assignStudentStartTime;
+            this.assignStudentErrors.endTime = !this.assignStudentEndTime;
+            this.assignStudentErrors.maxMistakes = this.assignStudentMaxMistakes === null || this.assignStudentMaxMistakes === '';
+
+            // If any field is invalid, stop submission
+            if (this.assignStudentErrors.student || this.assignStudentErrors.startTime || this.assignStudentErrors.endTime || this.assignStudentErrors.maxMistakes) {
+                this.assignStudentErrorMessage = "All fields are required.";
+                return;
+            }
+
             try {
-                console.log(`Assigning exam ${this.selectedExamId} to student ${this.selectedStudentId}`);
+                const startTime = this.assignStudentStartTime.replace('T', ' '); // Format to MySQL DATETIME
+                const endTime = this.assignStudentEndTime.replace('T', ' '); // Format to MySQL DATETIME
+
+                await axios.post(
+                    `${import.meta.env.VITE_API_URL}/api/examassignment`,
+                    {
+                        exam_id: this.selectedExamId,
+                        student_id: this.assignStudentId,
+                        start_time: startTime,
+                        end_time: endTime,
+                        max_allowed_mistakes: this.assignStudentMaxMistakes,
+                    },
+                    {
+                        headers: {
+                            Authorization: `Bearer ${this.token}`, // Use the token from the teacherStore
+                        },
+                    }
+                );
+
+                console.log(`Assigned exam ${this.selectedExamId} to student ${this.assignStudentId}`);
                 this.closeAssignToStudentModal();
             } catch (error) {
+                this.assignStudentErrorMessage = error.response?.data?.message || error.response?.data?.error || "An error occurred while assigning to student.";
                 console.error("Error assigning to student:", error);
             }
         },
@@ -298,34 +435,38 @@ export default {
         <mdui-dialog :open="showEditExamModal" @close="closeEditExamModal" class="m-4">
             <div class="mdui-dialog-title">Edit Exam</div>
             <div class="mdui-dialog-content">
-                <mdui-text-field label="Title" v-model="editingExamName" class="mb-4" />
-                <h4 class="mb-2">Questions</h4>
-                <Spinner v-if="loadingQuestions" />
-                <ul v-else>
-                    <li v-for="(question, qIndex) in editingExamQuestions" :key="question.id" class="mb-4">
-                        <h5>Question {{ qIndex + 1 }}</h5>
-                        <mdui-text-field label="Question" v-model="question.text" class="mb-2" />
-                        <ul>
-                            <li v-for="(answer, aIndex) in question.answers" :key="answer.id" class="flex items-center mb-2">
-                                <mdui-text-field label="Answer" v-model="answer.text" class="flex-1 mr-2" />
-                                <mdui-checkbox 
-                                    :checked="answer.is_correct === 1" 
-                                    @change="answer.is_correct = $event.target.checked ? 1 : 0">
-                                    Correct
-                                </mdui-checkbox>
-                                <mdui-button-icon icon="delete" @click="removeAnswer(qIndex, aIndex)" />
-                            </li>
-                        </ul>
-                        <mdui-button @click="addAnswer(qIndex)">Add Answer</mdui-button>
-                        <mdui-button @click="removeQuestion(qIndex)" class="mdui-color-red">Remove Question</mdui-button>
+            <mdui-text-field label="Title" v-model="editingExamName" class="mb-4" />
+            <h4 class="mb-2">Questions</h4>
+            <Spinner v-if="loadingQuestions" />
+            <ul v-else>
+                <li v-for="(question, qIndex) in editingExamQuestions" :key="question.id" class="mb-4">
+                <div class="flex items-center mb-2">
+                    <mdui-button-icon icon="arrow_upward" @click="moveQuestionUp(qIndex)" />
+                    <mdui-button-icon icon="arrow_downward" @click="moveQuestionDown(qIndex)" />
+                    <h5 class="ml-2">Question {{ qIndex + 1 }}</h5>
+                </div>
+                <mdui-text-field label="Question" v-model="question.text" class="mb-2" />
+                <ul>
+                    <li v-for="(answer, aIndex) in question.answers" :key="answer.id" class="flex items-center mb-2">
+                    <mdui-text-field label="Answer" v-model="answer.text" class="flex-1 mr-2" />
+                    <mdui-checkbox 
+                        :checked="answer.is_correct === 1" 
+                        @change="answer.is_correct = $event.target.checked ? 1 : 0">
+                        Correct
+                    </mdui-checkbox>
+                    <mdui-button-icon icon="delete" @click="removeAnswer(qIndex, aIndex)" />
                     </li>
                 </ul>
-                <mdui-button @click="addQuestion">Add Question</mdui-button>
+                <mdui-button @click="addAnswer(qIndex)">Add Answer</mdui-button>
+                <mdui-button @click="removeQuestion(qIndex)" class="mdui-color-red">Remove Question</mdui-button>
+                </li>
+            </ul>
+            <mdui-button @click="addQuestion">Add Question</mdui-button>
             </div>
             <hr class="border-gray-300 my-4" />
             <mdui-dialog-actions class="mt-4">
-                <mdui-button @click="closeEditExamModal" class="mr-2">Cancel</mdui-button>
-                <mdui-button @click="saveExam">Save</mdui-button>
+            <mdui-button @click="closeEditExamModal" class="mr-2">Cancel</mdui-button>
+            <mdui-button @click="saveExam">Save</mdui-button>
             </mdui-dialog-actions>
         </mdui-dialog>
 
@@ -392,6 +533,7 @@ export default {
                 />
                 <span v-if="assignErrors.maxMistakes" class="text-red-500 text-sm">Max allowed mistakes is required.</span>
             </div>
+            <mdui-snackbar v-if="assignErrorMessage" class="bg-red-300" closeable>{{ assignErrorMessage }}</mdui-snackbar>
             <hr class="border-gray-300 my-4" />
             <mdui-dialog-actions class="mt-4">
                 <mdui-button @click="closeAssignToGroupModal" class="mr-2">Cancel</mdui-button>
@@ -403,13 +545,39 @@ export default {
         <mdui-dialog :open="showAssignToStudentModal" @close="closeAssignToStudentModal" class="m-4">
             <div class="mdui-dialog-title">Assign to Student</div>
             <div class="mdui-dialog-content">
-                <select v-model="selectedStudentId" class="mdui-select">
+                <select v-model="assignStudentId" class="mdui-select">
                     <option disabled value="">Select a student</option>
                     <option v-for="student in students" :key="student.id" :value="student.id">
                         {{ student.name }}
                     </option>
                 </select>
+                <span v-if="assignStudentErrors.student" class="text-red-500 text-sm">Student is required.</span>
+
+                <mdui-text-field
+                    label="Start Time"
+                    type="datetime-local"
+                    v-model="assignStudentStartTime"
+                    class="mt-4"
+                />
+                <span v-if="assignStudentErrors.startTime" class="text-red-500 text-sm">Start time is required.</span>
+
+                <mdui-text-field
+                    label="End Time"
+                    type="datetime-local"
+                    v-model="assignStudentEndTime"
+                    class="mt-4"
+                />
+                <span v-if="assignStudentErrors.endTime" class="text-red-500 text-sm">End time is required.</span>
+
+                <mdui-text-field
+                    label="Max Allowed Mistakes"
+                    type="number"
+                    v-model="assignStudentMaxMistakes"
+                    class="mt-4"
+                />
+                <span v-if="assignStudentErrors.maxMistakes" class="text-red-500 text-sm">Max allowed mistakes is required.</span>
             </div>
+            <mdui-snackbar v-if="assignStudentErrorMessage" class="bg-red-300" closeable>{{ assignStudentErrorMessage }}</mdui-snackbar>
             <hr class="border-gray-300 my-4" />
             <mdui-dialog-actions class="mt-4">
                 <mdui-button @click="closeAssignToStudentModal" class="mr-2">Cancel</mdui-button>
