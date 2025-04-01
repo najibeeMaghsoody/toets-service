@@ -88,67 +88,121 @@ export const groupStore = defineStore("groupStore", {
       }
     },
 
-    async editGroup(groupId, groupData) {
-      console.log(
-        "Updaten van groep met ID:",
-        groupId,
-        "Nieuwe data:",
-        groupData
-      );
-
+    async editGroup(groupId, data) {
       try {
         const response = await axios.put(
           `${import.meta.env.VITE_API_URL}/api/groups/${groupId}`,
-          groupData,
+          data,
           {
             headers: {
               Authorization: `Bearer ${this.token}`,
+              "Content-Type": "application/json",
             },
           }
         );
-        console.log("Update response:", response.data);
 
         if (response.data.success) {
-          this.fetchGroups(); // Refresh de groep-lijst na updaten
+          // Ensure groups is an array before trying to find index
+          if (Array.isArray(this.groups)) {
+            const index = this.groups.findIndex((g) => g.group_id === groupId);
+            if (index !== -1) {
+              this.groups[index].group_name = data.name;
+            }
+          } else {
+            console.warn("Groups is not an array, cannot update locally");
+            await this.fetchGroups(); // Fallback to full refresh
+          }
         }
+        return response.data;
       } catch (error) {
-        console.error("Error editing group:", error);
-        if (error.response) {
-          console.error("Response data:", error.response.data);
-          console.error("Status code:", error.response.status);
-        }
+        console.error("API error updating group:", error);
+        throw error;
       }
     },
 
-    async deleteGroup(groupId) {
-      console.log("Verwijderen van groep met ID:", groupId);
-
+    async deleteStudent(groupId, studentId) {
       try {
         const response = await axios.delete(
-          `${import.meta.env.VITE_API_URL}/api/groups/${groupId}`,
+          `${
+            import.meta.env.VITE_API_URL
+          }/api/groups/${groupId}/delete/${studentId}`,
           {
             headers: {
               Authorization: `Bearer ${this.token}`,
             },
           }
         );
-        console.log("Delete response:", response.data);
 
         if (response.data.success) {
-          this.fetchGroups(); // Refresh de lijst na verwijderen
+          const groupIndex = this.groups.findIndex(
+            (g) => g.group_id === groupId
+          );
+          if (groupIndex !== -1 && this.groups[groupIndex].users) {
+            this.groups[groupIndex].users = this.groups[
+              groupIndex
+            ].users.filter((user) => user.user_id !== studentId);
+          }
+        }
+        return response.data;
+      } catch (error) {
+        console.error("Error deleting student:", error);
+        throw error;
+      }
+    },
+    ///add student to the Group
+    async fetchStudentsInGroup(groupId) {
+      try {
+        const response = await axios.get(
+          `${import.meta.env.VITE_API_URL}/api/groups/${groupId}/students`,
+          {
+            headers: {
+              Authorization: `Bearer ${this.token}`,
+            },
+          }
+        );
+        return response.data;
+      } catch (error) {
+        console.error("Error fetching students in group:", error);
+        return [];
+      }
+    },
+
+    async addStudentToGroup(groupId, studentData) {
+      if (!groupId) {
+        console.error("Group ID is undefined or invalid");
+        return;
+      }
+
+      try {
+        const response = await axios.post(
+          `${import.meta.env.VITE_API_URL}/api/groups/${groupId}/student`, // Check if groupId is valid
+          studentData,
+
+          {
+            headers: {
+              Authorization: `Bearer ${this.token}`,
+            },
+          }
+        );
+        console.log("Student added:", response.data);
+
+        if (response.data.success) {
+          this.fetchGroups(groupId); // Reload students for the group
+          closeAddStudentDialog();
         }
       } catch (error) {
-        console.error("Error deleting group:", error);
+        console.error("Error adding student:", error);
         if (error.response) {
           console.error("Response data:", error.response.data);
           console.error("Status code:", error.response.status);
         }
       }
     },
-    async addStudentToGroup(groupId, studentData) {
+
+    async updateStudent(studentId, studentData) {
       try {
-        const response = await axios.post(
-          `${import.meta.env.VITE_API_URL}/api/groups/${groupId}/students`,
+        const response = await axios.put(
+          `${import.meta.env.VITE_API_URL}/api/students/${studentId}`,
           studentData,
           {
             headers: {
@@ -156,11 +210,36 @@ export const groupStore = defineStore("groupStore", {
             },
           }
         );
-        if (response.data.success) {
-          this.fetchGroups();
-        }
+        return response.data;
       } catch (error) {
-        console.error("Error adding student to group:", error);
+        console.error("Error updating student:", error);
+        throw error;
+      }
+    },
+
+    async deleteStudent(groupId, studentId) {
+      console.log(
+        "Sending DELETE request to:",
+        `${
+          import.meta.env.VITE_API_URL
+        }/api/groups/${groupId}/delete/${studentId}`
+      );
+      try {
+        const response = await axios.delete(
+          `${
+            import.meta.env.VITE_API_URL
+          }/api/groups/${groupId}/delete/${studentId}`,
+          {
+            headers: {
+              Authorization: `Bearer ${this.token}`,
+            },
+          }
+        );
+        console.log("Response:", response.data);
+        return response.data;
+      } catch (error) {
+        console.error("Error deleting student:", error.response?.data || error);
+        throw error;
       }
     },
   },

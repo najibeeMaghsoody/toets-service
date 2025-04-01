@@ -40,28 +40,52 @@ class UserGroupController extends Controller
         }
     }
 
-    // Teacher gets all their groups
-  
+   
+
 public function getGroups(Request $request, $userId = null)
 {
     // If no user ID is provided
     $userId = $userId ?? $request->user()->id;
 
     try {
-        // Haal de groepen op van de opgegeven gebruiker
+        // Fetch the groups for the given user along with the associated users in each group
         $groups = DB::table('user_group')
-                    ->where('user_id', $userId)
+                    ->leftJoin('studentGroup', 'user_group.id', '=', 'studentGroup.group_id') // Left join to include groups without students
+                    ->leftJoin('users', 'studentGroup.user_id', '=', 'users.id') // Left join to include users for groups with students
+                    ->select('user_group.id as group_id', 'user_group.name as group_name', 'users.id as user_id', 'users.name as user_name', 'users.email as user_email')
                     ->get();
+
+        // Organize groups with users as nested data
+        $groupData = $groups->groupBy('group_id')->map(function ($group) {
+            $groupInfo = $group->first();
+            $users = $group->filter(function ($item) {
+                return $item->user_id != null; // Only include users if there are any
+            })->map(function ($item) {
+                return [
+                    'user_id' => $item->user_id,
+                    'user_name' => $item->user_name,
+                    'user_email' => $item->user_email,
+                ];
+            });
+
+            return [
+                'group_id' => $groupInfo->group_id,
+                'group_name' => $groupInfo->group_name,
+                'users' => $users,
+            ];
+        });
 
         return response()->json([
             'success' => true,
-            'groups' => $groups
+            'groups' => $groupData
         ]);
     } catch (\Exception $e) {
-        Log::error('Fout bij het ophalen van groepen: ' . $e->getMessage());
-        return response()->json(['error' => 'Er is een fout opgetreden bij het ophalen van de groepen.'], 500);
+        Log::error('Error fetching groups: ' . $e->getMessage());
+        return response()->json(['error' => 'An error occurred while fetching the groups.'], 500);
     }
 }
+
+
 
 public function updateGroup(Request $request, $groupId)
 {
@@ -87,22 +111,49 @@ public function updateGroup(Request $request, $groupId)
     // Teacher deletes their own group
     public function deleteGroup(Request $request, $groupId)
     {
-        if ($request->user()->permissions !== 'teacher') {
-            return response()->json(['success' => false, 'message' => 'Geen toegang, alleen docenten mogen dit doen.'], 403);
-        }
-
-        // Controleer of de docent de eigenaar is van de groep
+        $currentUserId = $request->user()->id;
+        Log::info("Delete group attempt", [
+            'user_id' => $currentUserId,
+            'group_id' => $groupId
+        ]);
+    
         $group = DB::table('user_group')->where('id', $groupId)->first();
-        if (!$group || $group->user_id !== $request->user()->id) {
-            return response()->json(['success' => false, 'message' => 'Je kunt deze groep niet verwijderen, omdat je niet de eigenaar bent.'], 403);
+    
+        if (!$group) {
+            Log::warning("Group not found", ['group_id' => $groupId]);
+            return response()->json(['success' => false, 'message' => 'Group not found.'], 404);
         }
-
-        $deleted = DB::table('user_group')->where('id', $groupId)->delete();
-
-        if ($deleted) {
-            return response()->json(['success' => true, 'message' => 'Groep succesvol verwijderd.']);
-        } else {
-            return response()->json(['success' => false, 'message' => 'Groep niet gevonden.'], 404);
+    
+        Log::info("Group ownership check", [
+            'group_owner_id' => $group->user_id,
+            'current_user_id' => $currentUserId
+        ]);
+    
+        if ($group->user_id !== $currentUserId) {
+            Log::warning("Ownership mismatch", [
+                'group_owner_id' => $group->user_id,
+                'current_user_id' => $currentUserId
+            ]);
+            return response()->json(['success' => false, 'message' => 'You are not the owner of this group.'], 403);
+        }
+    
+        try {
+            DB::beginTransaction();
+            
+            // First delete all student associations
+            DB::table('studentGroup')->where('group_id', $groupId)->delete();
+            
+            // Then delete the group itself
+            DB::table('user_group')->where('id', $groupId)->delete();
+            
+            DB::commit();
+            
+            return response()->json(['success' => true, 'message' => 'Group deleted successfully.']);
+            
+        } catch (\Exception $e) {
+            DB::rollBack();
+            Log::error('Error deleting group: ' . $e->getMessage());
+            return response()->json(['success' => false, 'message' => 'Failed to delete group.'], 500);
         }
     }
 
@@ -116,12 +167,19 @@ public function updateGroup(Request $request, $groupId)
     
             $request->validate([
                 'name' => 'required|string',
-                'email' => 'required|email|exists:users,email',
+                'email' => 'required|email',
             ]);
     
+            // Check if the student exists in the users table
             $student = User::where('email', $request->email)->first();
+    
             if (!$student) {
-                return response()->json(['success' => false, 'message' => 'Student niet gevonden.'], 404);
+                return response()->json(['success' => false, 'message' => 'Student does not exist. Please add the student first.'], 404);
+            }
+    
+            // Check if the provided name matches the student's name in the database
+            if ($student->name !== $request->name) {
+                return response()->json(['success' => false, 'message' => 'The provided name does not match the student\'s name in the database.'], 400);
             }
     
             $group = DB::table('user_group')->where('id', $groupId)->first();
@@ -135,7 +193,7 @@ public function updateGroup(Request $request, $groupId)
                 ->exists();
     
             if ($exists) {
-                return response()->json(['success' => false, 'message' => 'Student zit al in de groep.'], 400);
+                return response()->json(['success' => false, 'message' => 'Student is already in the group.'], 400);
             }
     
             DB::table('studentGroup')->insert([
@@ -143,7 +201,7 @@ public function updateGroup(Request $request, $groupId)
                 'user_id' => $student->id,
             ]);
     
-            return response()->json(['success' => true, 'message' => 'Student toegevoegd aan de groep.']);
+            return response()->json(['success' => true, 'message' => 'Student added to the group.']);
     
         } catch (\Exception $e) {
             Log::error('Fout bij het toevoegen van een student aan een groep: ' . $e->getMessage());
@@ -151,29 +209,77 @@ public function updateGroup(Request $request, $groupId)
         }
     }
     
-
-    // Teacher removes student from their group
-    public function removeStudentFromGroup(Request $request, $groupId, $userId)
+   ///dalete the stutent from group 
+   public function deleteStudent(Request $request, $groupId, $studentId)
+   {
+       try {
+           if ($request->user()->permissions !== 'teacher') {
+               return response()->json(['success' => false, 'message' => 'Geen toegang, alleen docenten mogen dit doen.'], 403);
+           }
+   
+           $student = User::find($studentId);
+           if (!$student) {
+               return response()->json(['success' => false, 'message' => 'Student niet gevonden.'], 404);
+           }
+   
+           $group = DB::table('user_group')->where('id', $groupId)->first();
+           if (!$group || $group->user_id !== $request->user()->id) {
+               return response()->json(['success' => false, 'message' => 'Je kunt deze student niet verwijderen.'], 403);
+           }
+   
+ 
+           $exists = DB::table('studentGroup')
+               ->where('group_id', $groupId)
+               ->where('user_id', $studentId)
+               ->exists();
+   
+           if (!$exists) {
+               return response()->json(['success' => false, 'message' => 'Student is not in this group.'], 404);
+           }
+   
+           DB::table('studentGroup')->where('group_id', $groupId)->where('user_id', $studentId)->delete();
+   
+           return response()->json(['success' => true, 'message' => 'Student succesvol verwijderd.']);
+       } catch (\Exception $e) {
+           Log::error('Fout bij het verwijderen van een student: ' . $e->getMessage());
+           return response()->json(['error' => 'Er is een fout opgetreden bij het verwijderen van de student.'], 500);
+       }
+   }
+   
+    ///edit student
+    public function updateStudent(Request $request, $groupId, $studentId)
     {
-        if ($request->user()->permissions !== 'teacher') {
-            return response()->json(['success' => false, 'message' => 'Geen toegang, alleen docenten mogen dit doen.'], 403);
-        }
+        try {
+            if ($request->user()->permissions !== 'teacher') {
+                return response()->json(['success' => false, 'message' => 'Geen toegang, alleen docenten mogen dit doen.'], 403);
+            }
+    
+            $request->validate([
+                'name' => 'required|string',
+                'email' => 'required|email',
+            ]);
+  
+            $student = User::find($studentId);
+            if (!$student) {
+                return response()->json(['success' => false, 'message' => 'Student niet gevonden.'], 404);
+            }
 
-        // Controleer of de docent de eigenaar is van de groep
-        $group = DB::table('user_group')->where('id', $groupId)->first();
-        if (!$group || $group->user_id !== $request->user()->id) {
-            return response()->json(['success' => false, 'message' => 'Je kunt deze student niet verwijderen uit deze groep.'], 403);
-        }
+            $group = DB::table('user_group')->where('id', $groupId)->first();
+            if (!$group || $group->user_id !== $request->user()->id) {
+                return response()->json(['success' => false, 'message' => 'Je kunt deze student niet bewerken.'], 403);
+            }
+    
 
-        $deleted = DB::table('studentGroup')
-            ->where('group_id', $groupId)
-            ->where('user_id', $userId)
-            ->delete();
-
-        if ($deleted) {
-            return response()->json(['success' => true, 'message' => 'Student verwijderd uit de groep.'],200);
-        } else {
-            return response()->json(['success' => false, 'message' => 'Student of groep niet gevonden.'], 404);
+            $student->name = $request->input('name');
+            $student->email = $request->input('email');
+            $student->save();
+    
+            return response()->json(['success' => true, 'message' => 'Student succesvol bijgewerkt.']);
+        } catch (\Exception $e) {
+            Log::error('Fout bij het bijwerken van een student: ' . $e->getMessage());
+            return response()->json(['error' => 'Er is een fout opgetreden bij het bijwerken van de student.'], 500);
         }
     }
+    
 }
+   
