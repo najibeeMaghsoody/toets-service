@@ -38,7 +38,7 @@ export const groupStore = defineStore("groupStore", {
     },
 
     async fetchGroups() {
-      await this.fetchUserId(); // Ensure userId is set
+      await this.fetchUserId();
 
       if (!this.userId) {
         console.error("User ID is not set");
@@ -81,7 +81,7 @@ export const groupStore = defineStore("groupStore", {
           }
         );
         if (response.data.success) {
-          this.fetchGroups(); // Refresh the group list after adding a new group
+          this.fetchGroups();
         }
       } catch (error) {
         console.error("Error adding group:", error);
@@ -102,7 +102,6 @@ export const groupStore = defineStore("groupStore", {
         );
 
         if (response.data.success) {
-          // Ensure groups is an array before trying to find index
           if (Array.isArray(this.groups)) {
             const index = this.groups.findIndex((g) => g.group_id === groupId);
             if (index !== -1) {
@@ -110,7 +109,7 @@ export const groupStore = defineStore("groupStore", {
             }
           } else {
             console.warn("Groups is not an array, cannot update locally");
-            await this.fetchGroups(); // Fallback to full refresh
+            await this.fetchGroups();
           }
         }
         return response.data;
