@@ -114,20 +114,17 @@ const deleteGroup = async () => {
 };
 
 const addStudentToGroup = async () => {
-  // Controleer of er een groep is geselecteerd
   if (!selectedGroup.value?.group_id) {
     showSnackbar("No group selected");
     return;
   }
 
-  // Valideer de invoervelden
   if (!studentName.value || !studentEmail.value) {
     showSnackbar("Please fill in all fields");
     return;
   }
 
   try {
-    // Voer de API-aanroep uit om student toe te voegen
     const response = await groupStoreInstance.addStudentToGroup(
       selectedGroup.value.group_id,
       {
@@ -136,32 +133,25 @@ const addStudentToGroup = async () => {
       }
     );
 
-    // Verwerk het succesvolle antwoord
     if (response.success) {
-      // Toon succesmelding
       showSnackbar(
         response.message || `Student added to ${selectedGroup.value.group_name}`
       );
 
-      // Herlaad de studentenlijst
       await loadStudents(selectedGroup.value.group_id);
 
-      // Sluit de dialoog
       dialogStore.closeAddStudentToGroupDialog();
 
-      // Reset de formuliervelden
       studentName.value = "";
       studentEmail.value = "";
     } else {
-      // Toon foutmelding als de request niet succesvol was
       showSnackbar(response.message || "Failed to add student");
     }
   } catch (error) {
-    // Vang eventuele errors op
     console.error("Error adding student:", error);
     showSnackbar(
       error.response?.data?.message ||
-      "Failed to add student. Please try again later."
+        "Failed to add student. Please try again later."
     );
   }
 };
@@ -186,7 +176,6 @@ const loadStudents = async (groupId) => {
 };
 
 const editStudent = (student) => {
-  // Zorg dat we de student-ID van de juiste property halen (bijv. user_id)
   selectedStudent.value = { ...student };
   studentName.value = student.user_name;
   studentEmail.value = student.user_email;
@@ -196,7 +185,7 @@ const editStudent = (student) => {
 const updateStudent = async () => {
   try {
     const response = await groupStoreInstance.updateStudent(
-      selectedStudent.value.user_id, // Gebruik user_id hier indien van toepassing
+      selectedStudent.value.user_id,
       {
         name: studentName.value,
         email: studentEmail.value,
@@ -217,10 +206,10 @@ const updateStudent = async () => {
   }
 };
 
-// Pas deleteStudent functie aan zodat zowel de groep als de student worden ingesteld
+//
 const deleteStudent = (group, student) => {
   selectedGroup.value = group;
-  // Zorg ervoor dat de student-ID beschikbaar is als user_id
+
   selectedStudent.value = { ...student };
   dialogStore.openDeleteStudentDialog();
 };
@@ -244,11 +233,10 @@ const confirmDeleteStudent = async () => {
     if (response.success) {
       showSnackbar(response.message || "Student deleted successfully");
       try {
-        // Try to reload students
         await loadStudents(selectedGroup.value.group_id);
       } catch (loadError) {
         console.error("Error reloading students:", loadError);
-        // Fallback: manually remove the student from the local list
+
         students.value = students.value.filter(
           (s) => s.user_id !== selectedStudent.value.user_id
         );
