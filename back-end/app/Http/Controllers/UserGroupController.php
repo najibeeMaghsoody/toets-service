@@ -320,4 +320,18 @@ public function updateGroup(Request $request, $groupId)
     
         return response()->json($assignments);
     }
+    public function getStudentsInGroup(Request $request, $groupId)
+{
+    try {
+        $students = DB::table('studentGroup')
+            ->join('users', 'studentGroup.user_id', '=', 'users.id')
+            ->where('studentGroup.group_id', $groupId)
+            ->select('users.id', 'users.name', 'users.email')
+            ->get();
+
+        return response()->json(['success' => true, 'students' => $students]);
+    } catch (\Exception $e) {
+        return response()->json(['success' => false, 'message' => 'Error fetching students'], 500);
+    }
+}
 }
