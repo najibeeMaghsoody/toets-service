@@ -281,7 +281,6 @@ public function updateGroup(Request $request, $groupId)
     }
 
     
-    
     // public function getAssignmentsByGroup($group_id)
     //  {
     // Log::info("Fetching assignments for group: " . $group_id);
@@ -304,6 +303,8 @@ public function updateGroup(Request $request, $groupId)
 
     // return response()->json($assignments);
     // }
+
+
     public function getAssignmentsByGroup($group_id)
     {
         Log::info("Fetching assignments for group: " . $group_id);
