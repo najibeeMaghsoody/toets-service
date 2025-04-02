@@ -149,8 +149,8 @@ class DBController extends Controller
                         'exam_id' => 'required|exists:exam,id',
                         'group_id' => 'nullable|exists:user_group,id',
                         'student_id' => 'nullable|exists:users,id',
-                        'start_time' => 'required|date',
-                        'end_time' => 'required|date|after:start_time',
+                        'start_time' => 'nullable|date', // Make start_time optional
+                        'end_time' => 'nullable|date|after:start_time', // Make end_time optional
                         'max_allowed_mistakes' => 'nullable|integer|min:0',
                     ]);
                     $assignment = ExamAssignment::create($data);

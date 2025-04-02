@@ -20,4 +20,9 @@ class ExamAssignment extends Model
     ];
 
     public $timestamps = false;
+
+    protected $casts = [
+        'start_time' => 'datetime',
+        'end_time' => 'datetime',
+    ];
 }

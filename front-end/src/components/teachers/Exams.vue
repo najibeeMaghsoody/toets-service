@@ -48,6 +48,8 @@ export default {
             },
             assignErrorMessage: '', // For group assignment errors
             assignStudentErrorMessage: '', // For student assignment errors
+            noStartEndTime: true, // Default to true
+            noStudentStartEndTime: true, // Default to true for student modal
         };
     },
     computed: {
@@ -317,8 +319,8 @@ export default {
         async assignToGroup() {
             // Reset validation errors
             this.assignErrors.group = !this.selectedGroupId;
-            this.assignErrors.startTime = !this.assignStartTime;
-            this.assignErrors.endTime = !this.assignEndTime;
+            this.assignErrors.startTime = !this.noStartEndTime && !this.assignStartTime;
+            this.assignErrors.endTime = !this.noStartEndTime && !this.assignEndTime;
             this.assignErrors.maxMistakes = this.assignMaxMistakes === null || this.assignMaxMistakes === '';
 
             // If any field is invalid, stop submission
@@ -328,8 +330,8 @@ export default {
             }
 
             try {
-                const startTime = this.assignStartTime.replace('T', ' '); // Format to MySQL DATETIME
-                const endTime = this.assignEndTime.replace('T', ' '); // Format to MySQL DATETIME
+                const startTime = this.noStartEndTime ? null : this.assignStartTime.replace('T', ' ');
+                const endTime = this.noStartEndTime ? null : this.assignEndTime.replace('T', ' ');
 
                 await axios.post(
                     `${import.meta.env.VITE_API_URL}/api/examassignment`,
@@ -357,8 +359,8 @@ export default {
         async assignToStudent() {
             // Reset validation errors
             this.assignStudentErrors.student = !this.assignStudentId;
-            this.assignStudentErrors.startTime = !this.assignStudentStartTime;
-            this.assignStudentErrors.endTime = !this.assignStudentEndTime;
+            this.assignStudentErrors.startTime = !this.noStudentStartEndTime && !this.assignStudentStartTime;
+            this.assignStudentErrors.endTime = !this.noStudentStartEndTime && !this.assignStudentEndTime;
             this.assignStudentErrors.maxMistakes = this.assignStudentMaxMistakes === null || this.assignStudentMaxMistakes === '';
 
             // If any field is invalid, stop submission
@@ -368,8 +370,8 @@ export default {
             }
 
             try {
-                const startTime = this.assignStudentStartTime.replace('T', ' '); // Format to MySQL DATETIME
-                const endTime = this.assignStudentEndTime.replace('T', ' '); // Format to MySQL DATETIME
+                const startTime = this.noStudentStartEndTime ? null : this.assignStudentStartTime.replace('T', ' ');
+                const endTime = this.noStudentStartEndTime ? null : this.assignStudentEndTime.replace('T', ' ');
 
                 await axios.post(
                     `${import.meta.env.VITE_API_URL}/api/examassignment`,
@@ -509,11 +511,14 @@ export default {
                 </select>
                 <span v-if="assignErrors.group" class="text-red-500 text-sm">Group is required.</span>
 
+                <mdui-checkbox v-model="noStartEndTime" class="mt-4">No Start Time and End Time</mdui-checkbox>
+
                 <mdui-text-field
                     label="Start Time"
                     type="datetime-local"
                     v-model="assignStartTime"
                     class="mt-4"
+                    :disabled="noStartEndTime"
                 />
                 <span v-if="assignErrors.startTime" class="text-red-500 text-sm">Start time is required.</span>
 
@@ -522,6 +527,7 @@ export default {
                     type="datetime-local"
                     v-model="assignEndTime"
                     class="mt-4"
+                    :disabled="noStartEndTime"
                 />
                 <span v-if="assignErrors.endTime" class="text-red-500 text-sm">End time is required.</span>
 
@@ -553,11 +559,14 @@ export default {
                 </select>
                 <span v-if="assignStudentErrors.student" class="text-red-500 text-sm">Student is required.</span>
 
+                <mdui-checkbox v-model="noStudentStartEndTime" class="mt-4">No Start Time and End Time</mdui-checkbox>
+
                 <mdui-text-field
                     label="Start Time"
                     type="datetime-local"
                     v-model="assignStudentStartTime"
                     class="mt-4"
+                    :disabled="noStudentStartEndTime"
                 />
                 <span v-if="assignStudentErrors.startTime" class="text-red-500 text-sm">Start time is required.</span>
 
@@ -566,6 +575,7 @@ export default {
                     type="datetime-local"
                     v-model="assignStudentEndTime"
                     class="mt-4"
+                    :disabled="noStudentStartEndTime"
                 />
                 <span v-if="assignStudentErrors.endTime" class="text-red-500 text-sm">End time is required.</span>
 

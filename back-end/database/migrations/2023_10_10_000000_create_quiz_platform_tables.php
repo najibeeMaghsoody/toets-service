@@ -49,8 +49,8 @@ class CreateQuizPlatformTables extends Migration
             $table->foreignId('student_id')->nullable()->constrained('users')->onDelete('cascade');
             $table->enum('status', ['Planned', 'To Do', 'In Progress', 'Finished'])->default('Planned');
             $table->integer('progress')->default(0);
-            $table->dateTime('start_time');
-            $table->dateTime('end_time');
+            $table->dateTime('start_time')->nullable();
+            $table->dateTime('end_time')->nullable();
             $table->integer('max_allowed_mistakes')->nullable();
         });
 
