@@ -46,22 +46,21 @@ class UserGroupController extends Controller
 
 public function getGroups(Request $request, $userId = null)
 {
-    // If no user ID is provided
+   
     $userId = $userId ?? $request->user()->id;
 
     try {
-        // Fetch the groups for the given user along with the associated users in each group
+       
         $groups = DB::table('user_group')
-                    ->leftJoin('studentGroup', 'user_group.id', '=', 'studentGroup.group_id') // Left join to include groups without students
-                    ->leftJoin('users', 'studentGroup.user_id', '=', 'users.id') // Left join to include users for groups with students
+                    ->leftJoin('studentGroup', 'user_group.id', '=', 'studentGroup.group_id') 
+                    ->leftJoin('users', 'studentGroup.user_id', '=', 'users.id')
                     ->select('user_group.id as group_id', 'user_group.name as group_name', 'users.id as user_id', 'users.name as user_name', 'users.email as user_email')
                     ->get();
 
-        // Organize groups with users as nested data
         $groupData = $groups->groupBy('group_id')->map(function ($group) {
             $groupInfo = $group->first();
             $users = $group->filter(function ($item) {
-                return $item->user_id != null; // Only include users if there are any
+                return $item->user_id != null; 
             })->map(function ($item) {
                 return [
                     'user_id' => $item->user_id,
@@ -142,10 +141,8 @@ public function updateGroup(Request $request, $groupId)
         try {
             DB::beginTransaction();
             
-            // First delete all student associations
             DB::table('studentGroup')->where('group_id', $groupId)->delete();
-            
-            // Then delete the group itself
+         
             DB::table('user_group')->where('id', $groupId)->delete();
             
             DB::commit();
@@ -284,46 +281,43 @@ public function updateGroup(Request $request, $groupId)
     }
 
     
+    
     // public function getAssignmentsByGroup($group_id)
-    // {
-    //     Log::info("Fetching assignments for group: " . $group_id);
-    
-    //     if (!is_numeric($group_id)) {
-    //         Log::error("Invalid group_id: " . $group_id);
-    //         return response()->json(['error' => 'Invalid group_id'], 400);
-    //     }
-    
-    //     $assignments = ExamAssignment::where('group_id', $group_id)->get();
-    
-    //     Log::info("Assignments retrieved: " . $assignments->count());
-    
-    //     if ($assignments->isEmpty()) {
-    //         return response()->json(['message' => 'No assignments found'], 404);
-    //     }
-    
-    //     return response()->json($assignments);
+    //  {
+    // Log::info("Fetching assignments for group: " . $group_id);
+
+    // if (!is_numeric($group_id)) {
+    //     Log::error("Invalid group_id: " . $group_id);
+    //     return response()->json(['error' => 'Invalid group_id'], 400);
+    // }
+
+    // $assignments = ExamAssignment::where('group_id', $group_id)
+    //     ->join('exam', 'examassignment.exam_id', '=', 'exam.id')
+    //     ->select('examassignment.*', 'exam.title as exam_name') 
+    //     ->get();
+
+    // Log::info("Assignments retrieved: " . $assignments->count());
+
+    // if ($assignments->isEmpty()) {
+    //     return response()->json(['message' => 'No assignments found'], 404);
+    // }
+
+    // return response()->json($assignments);
     // }
     public function getAssignmentsByGroup($group_id)
-{
-    Log::info("Fetching assignments for group: " . $group_id);
-
-    if (!is_numeric($group_id)) {
-        Log::error("Invalid group_id: " . $group_id);
-        return response()->json(['error' => 'Invalid group_id'], 400);
+    {
+        Log::info("Fetching assignments for group: " . $group_id);
+    
+        if (!is_numeric($group_id)) {
+            Log::error("Invalid group_id: " . $group_id);
+            return response()->json(['error' => 'Invalid group_id'], 400);
+        }
+    
+        $assignments = ExamAssignment::where('group_id', $group_id)
+            ->join('exam', 'examassignment.exam_id', '=', 'exam.id')
+            ->select('examassignment.*', 'exam.title as exam_name') 
+            ->get();
+    
+        return response()->json($assignments);
     }
-
-    $assignments = ExamAssignment::where('group_id', $group_id)
-        ->join('exam', 'examassignment.exam_id', '=', 'exam.id')
-        ->select('examassignment.*', 'exam.title as exam_name') // Haal ook de examnaam op
-        ->get();
-
-    Log::info("Assignments retrieved: " . $assignments->count());
-
-    if ($assignments->isEmpty()) {
-        return response()->json(['message' => 'No assignments found'], 404);
-    }
-
-    return response()->json($assignments);
-}
-
 }

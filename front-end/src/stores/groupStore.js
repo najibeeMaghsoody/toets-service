@@ -21,7 +21,7 @@ export const groupStore = defineStore("groupStore", {
             },
           }
         );
-        console.log("User data:", response.data);
+        // console.log("User data:", response.data);
 
         if (response.data && response.data.id) {
           this.userId = response.data.id;
@@ -37,39 +37,6 @@ export const groupStore = defineStore("groupStore", {
       }
     },
 
-    // async fetchGroups() {
-    //   await this.fetchUserId();
-
-    //   if (!this.userId) {
-    //     console.error("User ID is not set");
-    //     return;
-    //   }
-
-    //   try {
-    //     const response = await axios.get(
-    //       `${import.meta.env.VITE_API_URL}/api/${this.userId}/groups`,
-    //       {
-    //         headers: {
-    //           Authorization: `Bearer ${this.token}`,
-    //         },
-    //       }
-    //     );
-
-    //     console.log("Fetched groups:", response.data);
-    //     if (response.data && response.data.groups) {
-    //       this.groups = response.data.groups;
-    //     } else {
-    //       console.error("Unexpected response structure:", response.data);
-    //     }
-    //   } catch (error) {
-    //     console.error("Error fetching groups:", error);
-    //     if (error.response) {
-    //       console.error("Response data:", error.response.data);
-    //       console.error("Status code:", error.response.status);
-    //     }
-    //   }
-    // },
-
     async fetchGroups() {
       await this.fetchUserId();
       if (!this.userId) return;
@@ -80,13 +47,12 @@ export const groupStore = defineStore("groupStore", {
           { headers: { Authorization: `Bearer ${this.token}` } }
         );
 
-        // Convert object to array if needed
         this.groups = Array.isArray(response.data.groups)
           ? response.data.groups
           : Object.values(response.data.groups || {});
       } catch (error) {
         console.error("Error fetching groups:", error);
-        this.groups = []; // Ensure it's always an array
+        this.groups = [];
       }
     },
     async addGroup(groupData) {
