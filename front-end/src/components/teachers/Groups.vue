@@ -446,7 +446,7 @@ onMounted(async () => {
         </mdui-button>
       </div>
     </mdui-dialog>
-
+    <hr class="m-5 text-gray-800" />
     <!-- Student List Section -->
     <div class="mt-8">
       <h1>All Groups</h1>
@@ -494,20 +494,34 @@ onMounted(async () => {
                   :key="student.user_id"
                   class="flex justify-between items-center p-2 border-b border-gray-200"
                 >
-                  <span class="text-gray-700">
-                    Name: {{ student.user_name }} Email:
-                    {{ student.user_email }}
-                  </span>
+                  <div class="col">
+                    <div>
+                      <label for="" class="text-gray-700 font-bold">
+                        Name:</label
+                      >
+                      <span class="text-gray-700">
+                        {{ student.user_name }}
+                      </span>
+                    </div>
+                    <div>
+                      <span class="text-gray-700">
+                        <label for="" class="text-gray-700 font-bold">
+                          Email:</label
+                        >
+                        {{ student.user_email }}
+                      </span>
+                    </div>
+                  </div>
                   <div>
-                    <mdui-button-icon
+                    <!-- <mdui-button-icon
                       icon="edit"
                       @click="editStudent(student)"
                       class="text-gray-600 hover:text-gray-900 transition-all"
-                    />
+                    /> -->
                     <mdui-button-icon
                       icon="delete"
                       @click="deleteStudent(group, student)"
-                      class="text-red-600 hover:text-red-800 transition-all"
+                      class="transition-all"
                     />
                   </div>
                 </li>
