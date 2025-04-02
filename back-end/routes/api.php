@@ -116,4 +116,5 @@ Route::middleware(['auth:sanctum'])->group(function () {
     Route::delete('/groups/{id}', [UserGroupController::class, 'deleteGroup']); // Alleen docenten
     Route::post('/groups/add-student', [UserGroupController::class, 'addStudentToGroup']); // Alleen docenten
     Route::delete('/groups/{groupId}/remove-student/{userId}', [UserGroupController::class, 'removeStudentFromGroup']); // Alleen docenten
+    Route::get('/examassignments/{group_id}', [UserGroupController::class, 'getAssignmentsByGroup']);
 });
