@@ -247,4 +247,5 @@ class DBController extends Controller
 
         return response()->json($exams);
     }
+    
 }

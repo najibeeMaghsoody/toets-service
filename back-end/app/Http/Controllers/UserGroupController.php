@@ -6,7 +6,9 @@ use App\Models\Group;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
+use App\Models\ExamAssignment;
 class UserGroupController extends Controller
+
 {
     // Teacher creates a new group
     public function createGroup(Request $request)
@@ -280,6 +282,48 @@ public function updateGroup(Request $request, $groupId)
             return response()->json(['error' => 'Er is een fout opgetreden bij het bijwerken van de student.'], 500);
         }
     }
+
     
+    // public function getAssignmentsByGroup($group_id)
+    // {
+    //     Log::info("Fetching assignments for group: " . $group_id);
+    
+    //     if (!is_numeric($group_id)) {
+    //         Log::error("Invalid group_id: " . $group_id);
+    //         return response()->json(['error' => 'Invalid group_id'], 400);
+    //     }
+    
+    //     $assignments = ExamAssignment::where('group_id', $group_id)->get();
+    
+    //     Log::info("Assignments retrieved: " . $assignments->count());
+    
+    //     if ($assignments->isEmpty()) {
+    //         return response()->json(['message' => 'No assignments found'], 404);
+    //     }
+    
+    //     return response()->json($assignments);
+    // }
+    public function getAssignmentsByGroup($group_id)
+{
+    Log::info("Fetching assignments for group: " . $group_id);
+
+    if (!is_numeric($group_id)) {
+        Log::error("Invalid group_id: " . $group_id);
+        return response()->json(['error' => 'Invalid group_id'], 400);
+    }
+
+    $assignments = ExamAssignment::where('group_id', $group_id)
+        ->join('exam', 'examassignment.exam_id', '=', 'exam.id')
+        ->select('examassignment.*', 'exam.title as exam_name') // Haal ook de examnaam op
+        ->get();
+
+    Log::info("Assignments retrieved: " . $assignments->count());
+
+    if ($assignments->isEmpty()) {
+        return response()->json(['message' => 'No assignments found'], 404);
+    }
+
+    return response()->json($assignments);
 }
-   
+
+}

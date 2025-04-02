@@ -29,6 +29,13 @@ const selectedStudent = ref(null);
 const studentName = ref("");
 const studentEmail = ref("");
 const snackbarText = ref("");
+const isAssignExamDialogOpen = ref(false);
+const selectedGroupForExam = ref(null);
+const examStartTime = ref("");
+const examEndTime = ref("");
+const examMaxMistakes = ref(0);
+const selectedExamId = ref(null);
+const exams = ref([]);
 
 // Group Management Functions
 const openAddGroupDialog = () => dialogStore.openAddGroupDialog();
@@ -174,7 +181,33 @@ const loadStudents = async (groupId) => {
     return [];
   }
 };
+const loadGroupData = async (groupId) => {
+  try {
+    const assignments = await groupStoreInstance.getAssignmentsByGroup(groupId);
 
+    const updatedGroups = groups.value.map((group) =>
+      group.group_id === groupId
+        ? {
+            ...group,
+            examAssignments: assignments || [],
+          }
+        : group
+    );
+
+    groups.value = updatedGroups;
+  } catch (error) {
+    console.error(`Error loading assignments for group ${groupId}:`, error);
+    const updatedGroups = groups.value.map((group) =>
+      group.group_id === groupId ? { ...group, examAssignments: [] } : group
+    );
+    groups.value = updatedGroups;
+  }
+};
+const formatDateTime = (dateString) => {
+  if (!dateString) return "N/A";
+  const date = new Date(dateString);
+  return date.toLocaleString();
+};
 const editStudent = (student) => {
   selectedStudent.value = { ...student };
   studentName.value = student.user_name;
@@ -215,7 +248,6 @@ const deleteStudent = (group, student) => {
 };
 
 const confirmDeleteStudent = async () => {
-  console.log("confirmDeleteStudent triggered");
   if (!selectedGroup.value?.group_id) {
     showSnackbar("No group selected");
     return;
@@ -264,8 +296,13 @@ const showSnackbar = (message) => {
 onMounted(async () => {
   try {
     await groupStoreInstance.fetchGroups();
+
+    // Load assignments for each group in parallel
+    await Promise.all(
+      groups.value.map((group) => loadGroupData(group.group_id))
+    );
   } catch (error) {
-    showSnackbar(error.response?.data?.message || "Failed to load groups");
+    console.error("Initialization error:", error);
   }
 });
 </script>
@@ -419,40 +456,66 @@ onMounted(async () => {
           :key="group.group_id"
           class="p-6 rounded-lg flex flex-col"
         >
-          <div v-if="group.users?.length > 0">
+          <div>
             <h4 class="text-lg font-semibold text-gray-800">
-              Students: {{ group.group_name }}
+              {{ group.group_name }}
             </h4>
-            <ul class="list-disc pl-6 space-y-4">
-              <li
-                v-for="student in group.users"
-                :key="student.user_id"
-                class="flex justify-between items-center p-2 border-b border-gray-200"
-              >
-                <span class="text-gray-700">
-                  Name: {{ student.user_name }} Email: {{ student.user_email }}
-                </span>
-                <div>
-                  <mdui-button-icon
-                    icon="edit"
-                    @click="editStudent(student)"
-                    class="text-gray-600 hover:text-gray-900 transition-all"
-                  />
-                  <!-- Geef zowel de groep als de student mee -->
-                  <mdui-button-icon
-                    icon="delete"
-                    @click="deleteStudent(group, student)"
-                    class="text-red-600 hover:text-red-800 transition-all"
-                  />
-                </div>
-              </li>
-            </ul>
-          </div>
-          <div v-else class="text-center text-gray-400 py-4">
-            <h4 class="text-lg font-semibold text-gray-800">
-              Students: {{ group.group_name }}
-            </h4>
-            No students in this group.
+
+            <!-- Display exam assignments for this group -->
+            <div
+              v-if="group.examAssignments?.length > 0"
+              class="examAssignments mt-4 p-4 rounded-lg"
+            >
+              <ul class="space-y-2">
+                <li
+                  v-for="exam in group.examAssignments"
+                  :key="exam.id"
+                  class="text-sm"
+                >
+                  <h5 class="font-medium mb-2">
+                    Exam Schedule:{{ exam.exam_name }}
+                  </h5>
+
+                  <div>Start: {{ formatDateTime(exam.start_time) }}</div>
+                  <div>End: {{ formatDateTime(exam.end_time) }}</div>
+                </li>
+              </ul>
+            </div>
+            <div v-else class="text-gray-500 text-sm mt-2">
+              No exams scheduled for this group
+            </div>
+
+            <!-- Students list -->
+            <div v-if="group.users?.length > 0" class="mt-4">
+              <h5 class="font-medium mb-2">Students:</h5>
+              <ul class="list-disc pl-6 space-y-4">
+                <li
+                  v-for="student in group.users"
+                  :key="student.user_id"
+                  class="flex justify-between items-center p-2 border-b border-gray-200"
+                >
+                  <span class="text-gray-700">
+                    Name: {{ student.user_name }} Email:
+                    {{ student.user_email }}
+                  </span>
+                  <div>
+                    <mdui-button-icon
+                      icon="edit"
+                      @click="editStudent(student)"
+                      class="text-gray-600 hover:text-gray-900 transition-all"
+                    />
+                    <mdui-button-icon
+                      icon="delete"
+                      @click="deleteStudent(group, student)"
+                      class="text-red-600 hover:text-red-800 transition-all"
+                    />
+                  </div>
+                </li>
+              </ul>
+            </div>
+            <div v-else class="text-center text-gray-400 py-4">
+              No students in this group.
+            </div>
           </div>
         </mdui-card>
       </div>
@@ -519,5 +582,9 @@ onMounted(async () => {
 
 .mt-4 {
   margin-top: 1rem;
+}
+.examAssignments {
+  background-color: rgb(var(--mdui-color-primary));
+  color: aliceblue;
 }
 </style>
