@@ -50,6 +50,8 @@ export default {
             assignStudentErrorMessage: '', // For student assignment errors
             noStartEndTime: true, // Default to true
             noStudentStartEndTime: true, // Default to true for student modal
+            timeLimit: false, // Default to false for group modal
+            studentTimeLimit: false, // Default to false for student modal
         };
     },
     computed: {
@@ -396,6 +398,32 @@ export default {
                 console.error("Error assigning to student:", error);
             }
         },
+        toggleStartEndTime() {
+            if (this.noStartEndTime) {
+                this.assignStartTime = '';
+                this.assignEndTime = '';
+            }
+        },
+        toggleStudentStartEndTime() {
+            if (this.noStudentStartEndTime) {
+                this.assignStudentStartTime = '';
+                this.assignStudentEndTime = '';
+            }
+        },
+        toggleTimeLimit() {
+            this.timeLimit = !this.timeLimit; // Toggle the state
+            if (!this.timeLimit) {
+                this.assignStartTime = '';
+                this.assignEndTime = '';
+            }
+        },
+        toggleStudentTimeLimit() {
+            this.studentTimeLimit = !this.studentTimeLimit; // Toggle the state
+            if (!this.studentTimeLimit) {
+                this.assignStudentStartTime = '';
+                this.assignStudentEndTime = '';
+            }
+        },
     }
 };
 </script>
@@ -511,14 +539,16 @@ export default {
                 </select>
                 <span v-if="assignErrors.group" class="text-red-500 text-sm">Group is required.</span>
 
-                <mdui-checkbox v-model="noStartEndTime" class="mt-4">No Start Time and End Time</mdui-checkbox>
+                <mdui-checkbox v-model="timeLimit" class="mt-4" @change="toggleTimeLimit">
+                    Time Limit
+                </mdui-checkbox>
 
                 <mdui-text-field
                     label="Start Time"
                     type="datetime-local"
                     v-model="assignStartTime"
                     class="mt-4"
-                    :disabled="noStartEndTime"
+                    :disabled="!timeLimit"
                 />
                 <span v-if="assignErrors.startTime" class="text-red-500 text-sm">Start time is required.</span>
 
@@ -527,7 +557,7 @@ export default {
                     type="datetime-local"
                     v-model="assignEndTime"
                     class="mt-4"
-                    :disabled="noStartEndTime"
+                    :disabled="!timeLimit"
                 />
                 <span v-if="assignErrors.endTime" class="text-red-500 text-sm">End time is required.</span>
 
@@ -559,14 +589,16 @@ export default {
                 </select>
                 <span v-if="assignStudentErrors.student" class="text-red-500 text-sm">Student is required.</span>
 
-                <mdui-checkbox v-model="noStudentStartEndTime" class="mt-4">No Start Time and End Time</mdui-checkbox>
+                <mdui-checkbox v-model="studentTimeLimit" class="mt-4" @change="toggleStudentTimeLimit">
+                    Time Limit
+                </mdui-checkbox>
 
                 <mdui-text-field
                     label="Start Time"
                     type="datetime-local"
                     v-model="assignStudentStartTime"
                     class="mt-4"
-                    :disabled="noStudentStartEndTime"
+                    :disabled="!studentTimeLimit"
                 />
                 <span v-if="assignStudentErrors.startTime" class="text-red-500 text-sm">Start time is required.</span>
 
@@ -575,7 +607,7 @@ export default {
                     type="datetime-local"
                     v-model="assignStudentEndTime"
                     class="mt-4"
-                    :disabled="noStudentStartEndTime"
+                    :disabled="!studentTimeLimit"
                 />
                 <span v-if="assignStudentErrors.endTime" class="text-red-500 text-sm">End time is required.</span>
 
