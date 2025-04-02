@@ -25,7 +25,7 @@ class UserGroupController extends Controller
             // Voeg de user_id toe aan de groep
             $group = DB::table('user_group')->insertGetId([
                 'name' => $request->name,
-                'user_id' => $request->user()->id, // Koppel de groep aan de docent
+                'user_id' => $request->user()->id, 
             ]);
 
             return response()->json([
