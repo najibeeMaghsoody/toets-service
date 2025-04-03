@@ -25,7 +25,7 @@ class UserGroupController extends Controller
             // Voeg de user_id toe aan de groep
             $group = DB::table('user_group')->insertGetId([
                 'name' => $request->name,
-                'user_id' => $request->user()->id, 
+                'user_id' => $request->user()->id, // Koppel de groep aan de docent
             ]);
 
             return response()->json([
@@ -281,7 +281,6 @@ public function updateGroup(Request $request, $groupId)
     }
 
     
-    
     // public function getAssignmentsByGroup($group_id)
     //  {
     // Log::info("Fetching assignments for group: " . $group_id);
@@ -304,6 +303,8 @@ public function updateGroup(Request $request, $groupId)
 
     // return response()->json($assignments);
     // }
+
+
     public function getAssignmentsByGroup($group_id)
     {
         Log::info("Fetching assignments for group: " . $group_id);
@@ -320,4 +321,18 @@ public function updateGroup(Request $request, $groupId)
     
         return response()->json($assignments);
     }
+    public function getStudentsInGroup(Request $request, $groupId)
+{
+    try {
+        $students = DB::table('studentGroup')
+            ->join('users', 'studentGroup.user_id', '=', 'users.id')
+            ->where('studentGroup.group_id', $groupId)
+            ->select('users.id', 'users.name', 'users.email')
+            ->get();
+
+        return response()->json(['success' => true, 'students' => $students]);
+    } catch (\Exception $e) {
+        return response()->json(['success' => false, 'message' => 'Error fetching students'], 500);
+    }
+}
 }

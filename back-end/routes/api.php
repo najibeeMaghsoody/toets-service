@@ -101,18 +101,10 @@ Route::middleware('auth:sanctum')->delete('/{item}/{id}', function (Request $req
     return $controller->deleteItem($request, $item, $id);
 })->where('item', implode('|', $controller->getItems()));
 
-Route::middleware('auth:sanctum')->get('/student/{studentId}/exams', function ($studentId) {
-    $exams = DB::table('examassignment')
-        ->join('exam', 'examassignment.exam_id', '=', 'exam.id')
-        ->leftJoin('examattempt', function ($join) use ($studentId) {
-            $join->on('exam.id', '=', 'examattempt.exam_id')
-                ->where('examattempt.student_id', '=', $studentId);
-        })
-        ->where('examassignment.student_id', $studentId)
-        ->select('exam.*', 'examassignment.*', 'examattempt.*')
-        ->get();
-    return response()->json($exams);
-});
+Route::middleware('auth:sanctum')->post('/examassignment', function (Request $request) use ($controller) {
+    return $controller->postItem($request, 'examassignment');
+}); // <-- Gesloten haakje toegevoegd hier
+
 Route::middleware(['auth:sanctum'])->get('/user', function (Request $request) {
     return response()->json($request->user());
 });
@@ -123,6 +115,8 @@ Route::middleware(['auth:sanctum'])->group(function () {
     Route::put('/groups/{id}', [UserGroupController::class, 'updateGroup']);
     Route::delete('/groups/{id}', [UserGroupController::class, 'deleteGroup']); // Alleen docenten
     Route::post('/groups/add-student', [UserGroupController::class, 'addStudentToGroup']); // Alleen docenten
-    Route::delete('/groups/{groupId}/remove-student/{userId}', [UserGroupController::class, 'removeStudentFromGroup']); // Alleen docenten
+    Route::delete('/groups/{groupId}/delete/{studentId}', [UserGroupController::class, 'deleteStudent']);
     Route::get('/examassignments/{group_id}', [UserGroupController::class, 'getAssignmentsByGroup']);
+    Route::get('/groups/{groupId}/students', [UserGroupController::class, 'getStudentsInGroup']);
+
 });
