@@ -531,17 +531,22 @@ export default {
         <mdui-dialog :open="showAssignToGroupModal" @close="closeAssignToGroupModal" class="m-4">
             <div class="mdui-dialog-title">Assign to Group</div>
             <div class="mdui-dialog-content">
-                <select v-model="selectedGroupId" class="mdui-select">
-                    <option disabled value="">Select a group</option>
-                    <option v-for="group in groups" :key="group.id" :value="group.id">
-                        {{ group.name }}
-                    </option>
-                </select>
-                <span v-if="assignErrors.group" class="text-red-500 text-sm">Group is required.</span>
+                <div class="mb-4">
+                    <label for="group-select" class="block mb-2">Select a group</label>
+                    <select id="group-select" v-model="selectedGroupId" class="mdui-select">
+                        <option disabled value="">Select a group</option>
+                        <option v-for="group in groups" :key="group.id" :value="group.id">
+                            {{ group.name }}
+                        </option>
+                    </select>
+                    <span v-if="assignErrors.group" class="text-red-500 text-sm">Group is required.</span>
+                </div>
 
-                <mdui-checkbox v-model="timeLimit" class="mt-4" @change="toggleTimeLimit">
-                    Time Limit
-                </mdui-checkbox>
+                <div class="mt-4">
+                    <mdui-checkbox v-model="timeLimit" @change="toggleTimeLimit">
+                        Time Limit
+                    </mdui-checkbox>
+                </div>
 
                 <mdui-text-field
                     label="Start Time"
@@ -581,49 +586,54 @@ export default {
         <mdui-dialog :open="showAssignToStudentModal" @close="closeAssignToStudentModal" class="m-4">
             <div class="mdui-dialog-title">Assign to Student</div>
             <div class="mdui-dialog-content">
-                <select v-model="assignStudentId" class="mdui-select">
-                    <option disabled value="">Select a student</option>
-                    <option v-for="student in students" :key="student.id" :value="student.id">
-                        {{ student.name }}
-                    </option>
+            <div class="mb-4">
+                <label for="student-select" class="block mb-2">Select a student</label>
+                <select id="student-select" v-model="assignStudentId" class="mdui-select">
+                <option disabled value="">Select a student</option>
+                <option v-for="student in students" :key="student.id" :value="student.id">
+                    {{ student.name }}
+                </option>
                 </select>
                 <span v-if="assignStudentErrors.student" class="text-red-500 text-sm">Student is required.</span>
+            </div>
 
-                <mdui-checkbox v-model="studentTimeLimit" class="mt-4" @change="toggleStudentTimeLimit">
-                    Time Limit
+            <div class="mt-4">
+                <mdui-checkbox v-model="studentTimeLimit" @change="toggleStudentTimeLimit">
+                Time Limit
                 </mdui-checkbox>
+            </div>
 
-                <mdui-text-field
-                    label="Start Time"
-                    type="datetime-local"
-                    v-model="assignStudentStartTime"
-                    class="mt-4"
-                    :disabled="!studentTimeLimit"
-                />
-                <span v-if="assignStudentErrors.startTime" class="text-red-500 text-sm">Start time is required.</span>
+            <mdui-text-field
+                label="Start Time"
+                type="datetime-local"
+                v-model="assignStudentStartTime"
+                class="mt-4"
+                :disabled="!studentTimeLimit"
+            />
+            <span v-if="assignStudentErrors.startTime" class="text-red-500 text-sm">Start time is required.</span>
 
-                <mdui-text-field
-                    label="End Time"
-                    type="datetime-local"
-                    v-model="assignStudentEndTime"
-                    class="mt-4"
-                    :disabled="!studentTimeLimit"
-                />
-                <span v-if="assignStudentErrors.endTime" class="text-red-500 text-sm">End time is required.</span>
+            <mdui-text-field
+                label="End Time"
+                type="datetime-local"
+                v-model="assignStudentEndTime"
+                class="mt-4"
+                :disabled="!studentTimeLimit"
+            />
+            <span v-if="assignStudentErrors.endTime" class="text-red-500 text-sm">End time is required.</span>
 
-                <mdui-text-field
-                    label="Max Allowed Mistakes"
-                    type="number"
-                    v-model="assignStudentMaxMistakes"
-                    class="mt-4"
-                />
-                <span v-if="assignStudentErrors.maxMistakes" class="text-red-500 text-sm">Max allowed mistakes is required.</span>
+            <mdui-text-field
+                label="Max Allowed Mistakes"
+                type="number"
+                v-model="assignStudentMaxMistakes"
+                class="mt-4"
+            />
+            <span v-if="assignStudentErrors.maxMistakes" class="text-red-500 text-sm">Max allowed mistakes is required.</span>
             </div>
             <mdui-snackbar v-if="assignStudentErrorMessage" class="bg-red-300" closeable>{{ assignStudentErrorMessage }}</mdui-snackbar>
             <hr class="border-gray-300 my-4" />
             <mdui-dialog-actions class="mt-4">
-                <mdui-button @click="closeAssignToStudentModal" class="mr-2">Cancel</mdui-button>
-                <mdui-button @click="assignToStudent">Assign</mdui-button>
+            <mdui-button @click="closeAssignToStudentModal" class="mr-2">Cancel</mdui-button>
+            <mdui-button @click="assignToStudent">Assign</mdui-button>
             </mdui-dialog-actions>
         </mdui-dialog>
     </div>
