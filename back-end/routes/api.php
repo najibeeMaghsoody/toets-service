@@ -56,10 +56,17 @@ Route::post('/register', function (Request $request) use ($controller) {
     return $controller->register($request);
 });
 
-Route::middleware('auth:sanctum')->get('/exam/{examId}/questions', function ($examId) {
+Route::middleware('auth:sanctum')->get('/exam/{examAttemptId}/questions', function ($examAttemptId) {
     $user = Auth::user();
 
-    $questions = Question::where('exam_id', $examId)
+    // Fetch the exam attempt
+    $examAttempt = \App\Models\ExamAttempt::find($examAttemptId);
+
+    if (!$examAttempt || $examAttempt->student_id !== $user->id) {
+        return response()->json([], 403);
+    }
+
+    $questions = \App\Models\Question::where('exam_id', $examAttempt->exam_id)
         ->with(['answers' => function ($query) use ($user) {
             if ($user->permissions === 'student') {
                 $query->select('id', 'question_id', 'text');
@@ -118,5 +125,29 @@ Route::middleware(['auth:sanctum'])->group(function () {
     Route::delete('/groups/{groupId}/delete/{studentId}', [UserGroupController::class, 'deleteStudent']);
     Route::get('/examassignments/{group_id}', [UserGroupController::class, 'getAssignmentsByGroup']);
     Route::get('/groups/{groupId}/students', [UserGroupController::class, 'getStudentsInGroup']);
+});
 
+
+// Start exam
+Route::middleware('auth:sanctum')->post('/exam/start', [DBController::class, 'startExam']);
+
+// Save Exam Results & Calculate Score
+Route::middleware('auth:sanctum')->post('/exam/results', [DBController::class, 'saveExamResults']);
+
+Route::middleware('auth:sanctum')->get('/examattempt/{examAttemptId}', function ($examAttemptId) {
+    $examAttempt = \App\Models\ExamAttempt::with('studentAnswers')->find($examAttemptId);
+
+    if (!$examAttempt) {
+        return response()->json(['error' => 'Exam attempt not found'], 404);
+    }
+
+    // Calculate total questions and correct answers
+    $totalQuestions = $examAttempt->studentAnswers->count();
+    $correctAnswers = $examAttempt->studentAnswers->where('is_correct', true)->count();
+
+    return response()->json([
+        'score' => $examAttempt->score,
+        'total_questions' => $totalQuestions,
+        'correct_answers' => $correctAnswers,
+    ]);
 });

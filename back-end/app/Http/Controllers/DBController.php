@@ -13,6 +13,8 @@ use App\Models\Exam;
 use App\Models\Question;
 use App\Models\AnswerOption;
 use App\Models\ExamAssignment;
+use App\Models\ExamAttempt;
+use App\Models\StudentAnswer;
 
 class DBController extends Controller
 {
@@ -23,6 +25,8 @@ class DBController extends Controller
         'answeroption',
         'user_group', // Add user_group to the dynamic items
         'examassignment',
+        'examattempt',
+        'studentanswer',
 
     ];
 
@@ -247,5 +251,100 @@ class DBController extends Controller
 
         return response()->json($exams);
     }
-    
+
+    public function startExam(Request $request)
+    {
+        try {
+            $request->validate([
+                'exam_id' => 'required|exists:exam,id',
+            ]);
+
+            $user = $request->user();
+
+            $existingAttempt = ExamAttempt::where('exam_id', $request->exam_id)
+                ->where('student_id', $user->id)
+                ->whereNull('completed_at')
+                ->first();
+
+            if ($existingAttempt) {
+                return response()->json([
+                    'success' => true,
+                    'exam_attempt_id' => $existingAttempt->id,
+                ]);
+            }
+
+            $examAttempt = ExamAttempt::create([
+                'student_id' => $user->id,
+                'exam_id' => $request->exam_id,
+                'is_retake' => false,
+            ]);
+
+            return response()->json([
+                'success' => true,
+                'exam_attempt_id' => $examAttempt->id,
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to start exam',
+                'error' => $e->getMessage(),
+            ], 500);
+        }
+    }
+
+    public function saveExamResults(Request $request)
+    {
+        try {
+            $request->validate([
+                'exam_attempt_id' => 'required|exists:examattempt,id',
+                'answers' => 'required|array',
+                'answers.*.question_id' => 'required|exists:question,id',
+                'answers.*.answer_option_id' => 'required|exists:answeroption,id',
+            ]);
+
+            $examAttemptId = $request->input('exam_attempt_id');
+            $answers = $request->input('answers');
+
+            $correctAnswers = 0;
+            $totalQuestions = count($answers);
+
+            foreach ($answers as $answer) {
+                $isCorrect = AnswerOption::where('id', $answer['answer_option_id'])
+                    ->where('is_correct', true)
+                    ->exists();
+
+                StudentAnswer::create([
+                    'exam_attempt_id' => $examAttemptId,
+                    'question_id' => $answer['question_id'],
+                    'answer_option_id' => $answer['answer_option_id'],
+                    'is_correct' => $isCorrect,
+                ]);
+
+                if ($isCorrect) {
+                    $correctAnswers++;
+                }
+            }
+
+            $score = ($correctAnswers / $totalQuestions) * 10;
+
+            $examAttempt = ExamAttempt::find($examAttemptId);
+            $examAttempt->update([
+                'score' => $score,
+                'completed_at' => now(),
+            ]);
+
+            return response()->json([
+                'success' => true,
+                'correct_answers' => $correctAnswers,
+                'total_questions' => $totalQuestions,
+                'score' => $score,
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to save exam results',
+                'error' => $e->getMessage(),
+            ], 500);
+        }
+    }
 }

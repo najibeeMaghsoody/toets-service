@@ -1,26 +1,47 @@
 <script setup>
 import { ref, onMounted } from 'vue';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { useStudentStore } from '@/stores/studentStore';
 
 const route = useRoute();
+const router = useRouter();
 const studentStore = useStudentStore();
 const questions = ref([]);
+const answers = ref({});
 const loading = ref(true);
 
 onMounted(async () => {
-    const examId = route.params.id;
+    const examAttemptId = route.params.attemptId;
+    if (!examAttemptId) {
+        console.error("Exam attempt ID is undefined");
+        return;
+    }
+
     loading.value = true;
 
     try {
-        // Fetch questions with answers from the studentStore
-        questions.value = await studentStore.fetchExamQuestions(examId);
+        questions.value = await studentStore.fetchExamQuestions(examAttemptId);
     } catch (error) {
         console.error('Error fetching questions:', error);
     } finally {
         loading.value = false;
     }
 });
+
+const submitExam = async () => {
+    try {
+        const examAttemptId = route.params.attemptId;
+        const formattedAnswers = Object.entries(answers.value).map(([questionId, answerOptionId]) => ({
+            question_id: parseInt(questionId),
+            answer_option_id: parseInt(answerOptionId),
+        }));
+
+        const result = await studentStore.submitExamResults(examAttemptId, formattedAnswers);
+        router.push(`/student/exam/${examAttemptId}/result`);
+    } catch (error) {
+        console.error('Error submitting exam:', error);
+    }
+};
 </script>
 
 <template>
@@ -36,12 +57,13 @@ onMounted(async () => {
                     <li v-for="answer in question.answers" :key="answer.id" class="flex items-center">
                         <label class="flex items-center space-x-2">
                             <input type="radio" :name="'question-' + question.id" :value="answer.id"
-                                class="form-radio text-blue-600" />
+                                v-model="answers[question.id]" class="form-radio text-blue-600" />
                             <span>{{ answer.text }}</span>
                         </label>
                     </li>
                 </ul>
             </div>
+            <button @click="submitExam" class="mt-6 px-4 py-2 bg-blue-600 text-white rounded">Submit Exam</button>
         </div>
     </div>
 </template>

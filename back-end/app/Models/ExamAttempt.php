@@ -11,6 +11,8 @@ class ExamAttempt extends Model
 
     protected $table = 'examattempt';
 
+    public $timestamps = false;
+
     protected $fillable = [
         'student_id',
         'exam_id',

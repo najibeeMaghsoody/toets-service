@@ -34,8 +34,13 @@ onMounted(async () => {
     loading.value = false;
 });
 
-const startExam = () => {
-    router.push(`/student/exam/${exam.value.id}/take`);
+const startExam = async () => {
+    try {
+        const examAttemptId = await studentStore.startExam(exam.value.id);
+        router.push(`/student/exam/${examAttemptId}/take`);
+    } catch (error) {
+        console.error('Error starting exam:', error);
+    }
 };
 </script>
 

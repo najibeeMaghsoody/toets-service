@@ -11,6 +11,8 @@ class StudentAnswer extends Model
 
     protected $table = 'studentanswer';
 
+    public $timestamps = false;
+
     protected $fillable = [
         'exam_attempt_id',
         'question_id',

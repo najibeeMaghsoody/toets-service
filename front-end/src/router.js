@@ -65,23 +65,23 @@ const routes = [
         meta: { requiresAuth: true },
     },
     {
-        path: "/student/exam/:id/take",
+        path: "/student/exam/:attemptId/take",
         name: "ExamTaking",
         component: () => import("./components/student/ExamTaking.vue"),
         meta: { requiresAuth: true },
     },
     {
-        path: "/student/exam/:id/result",
+        path: "/student/exam/:attemptId/result",
         name: "ExamResult",
         component: () => import("./components/student/ExamResult.vue"),
         meta: { requiresAuth: true },
     },
     {
-        path: "/student/exam/:id/redo",
+        path: "/student/exam/:attemptId/redo",
         name: "ExamRedo",
         component: () => import("./components/student/ExamRedo.vue"),
         meta: { requiresAuth: true },
-    }
+    },
 ];
 
 const router = createRouter({
