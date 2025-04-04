@@ -30,12 +30,12 @@ export const useStudentStore = defineStore("studentStore", {
                 console.error("Error fetching exams:", error);
             }
         },
-        async fetchExamQuestions(examAttemptId) {
+        async fetchExamAttemptQuestions(examAttemptId) {
             try {
                 const response = await axios.get(
                     `${
                         import.meta.env.VITE_API_URL
-                    }/api/exam/${examAttemptId}/questions`,
+                    }/api/exam-attempt/${examAttemptId}/questions`,
                     {
                         headers: {
                             Authorization: `Bearer ${this.token}`,
@@ -44,7 +44,7 @@ export const useStudentStore = defineStore("studentStore", {
                 );
                 return response.data;
             } catch (error) {
-                console.error("Error fetching exam questions:", error);
+                console.error("Error fetching exam attempt questions:", error);
                 throw error;
             }
         },
@@ -88,7 +88,9 @@ export const useStudentStore = defineStore("studentStore", {
         async fetchExamProgress(examAttemptId) {
             try {
                 const response = await axios.get(
-                    `${import.meta.env.VITE_API_URL}/api/examattempt/${examAttemptId}`,
+                    `${
+                        import.meta.env.VITE_API_URL
+                    }/api/examattempt/${examAttemptId}`,
                     {
                         headers: {
                             Authorization: `Bearer ${this.token}`,

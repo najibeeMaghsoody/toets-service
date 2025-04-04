@@ -56,23 +56,38 @@ Route::post('/register', function (Request $request) use ($controller) {
     return $controller->register($request);
 });
 
-Route::middleware('auth:sanctum')->get('/exam/{examAttemptId}/questions', function ($examAttemptId) {
+// Students fetch questions for their exam attempt
+Route::middleware('auth:sanctum')->get('/exam-attempt/{examAttemptId}/questions', function ($examAttemptId) {
     $user = Auth::user();
 
-    // Fetch the exam attempt
     $examAttempt = \App\Models\ExamAttempt::find($examAttemptId);
 
     if (!$examAttempt || $examAttempt->student_id !== $user->id) {
-        return response()->json([], 403);
+        return response()->json(['error' => 'Unauthorized'], 403);
     }
 
     $questions = \App\Models\Question::where('exam_id', $examAttempt->exam_id)
-        ->with(['answers' => function ($query) use ($user) {
-            if ($user->permissions === 'student') {
-                $query->select('id', 'question_id', 'text');
-            } else {
-                $query->select('id', 'question_id', 'text', 'is_correct');
-            }
+        ->with(['answers' => function ($query) {
+            $query->select('id', 'question_id', 'text');
+        }])
+        ->get();
+
+    return response()->json($questions);
+});
+
+// Teachers fetch and manage questions for exams
+Route::middleware('auth:sanctum')->get('/exam/{examId}/questions', function ($examId) {
+    $user = Auth::user();
+
+    $exam = \App\Models\Exam::find($examId);
+
+    if (!$exam || $exam->teacher_id !== $user->id) {
+        return response()->json(['error' => 'Unauthorized'], 403);
+    }
+
+    $questions = \App\Models\Question::where('exam_id', $examId)
+        ->with(['answers' => function ($query) {
+            $query->select('id', 'question_id', 'text', 'is_correct');
         }])
         ->get();
 
