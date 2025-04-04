@@ -127,12 +127,14 @@ Route::middleware(['auth:sanctum'])->group(function () {
     Route::get('/groups/{groupId}/students', [UserGroupController::class, 'getStudentsInGroup']);
 });
 
-
 // Start exam
 Route::middleware('auth:sanctum')->post('/exam/start', [DBController::class, 'startExam']);
 
 // Save Exam Results & Calculate Score
 Route::middleware('auth:sanctum')->post('/exam/results', [DBController::class, 'saveExamResults']);
+
+// Save Answer during exam taking
+Route::middleware('auth:sanctum')->post('/exam/save-answer', [DBController::class, 'saveAnswer']);
 
 Route::middleware('auth:sanctum')->get('/examattempt/{examAttemptId}', function ($examAttemptId) {
     $examAttempt = \App\Models\ExamAttempt::with('studentAnswers')->find($examAttemptId);

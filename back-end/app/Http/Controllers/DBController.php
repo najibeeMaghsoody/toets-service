@@ -267,9 +267,24 @@ class DBController extends Controller
                 ->first();
 
             if ($existingAttempt) {
+                $lastAnsweredQuestion = StudentAnswer::where('exam_attempt_id', $existingAttempt->id)
+                    ->orderBy('question_id', 'desc')
+                    ->first();
+
+                $nextQuestionId = $lastAnsweredQuestion
+                    ? Question::where('exam_id', $request->exam_id)
+                        ->where('id', '>', $lastAnsweredQuestion->question_id)
+                        ->orderBy('id')
+                        ->value('id')
+                    : Question::where('exam_id', $request->exam_id)
+                        ->orderBy('id')
+                        ->value('id');
+
                 return response()->json([
                     'success' => true,
                     'exam_attempt_id' => $existingAttempt->id,
+                    'progress' => $existingAttempt->progress,
+                    'next_question_id' => $nextQuestionId,
                 ]);
             }
 
@@ -279,9 +294,15 @@ class DBController extends Controller
                 'is_retake' => false,
             ]);
 
+            $firstQuestionId = Question::where('exam_id', $request->exam_id)
+                ->orderBy('id')
+                ->value('id');
+
             return response()->json([
                 'success' => true,
                 'exam_attempt_id' => $examAttempt->id,
+                'progress' => 0,
+                'next_question_id' => $firstQuestionId,
             ]);
         } catch (\Exception $e) {
             return response()->json([
@@ -346,5 +367,52 @@ class DBController extends Controller
                 'error' => $e->getMessage(),
             ], 500);
         }
+    }
+
+    public function saveAnswer(Request $request)
+    {
+        $request->validate([
+            'exam_attempt_id' => 'required|exists:examattempt,id',
+            'question_id' => 'required|exists:question,id',
+            'answer_option_id' => 'required|exists:answeroption,id',
+        ]);
+
+        $examAttempt = ExamAttempt::find($request->exam_attempt_id);
+
+        if (!$examAttempt || $examAttempt->student_id !== $request->user()->id) {
+            return response()->json(['error' => 'Unauthorized'], 403);
+        }
+
+        $isCorrect = AnswerOption::where('id', $request->answer_option_id)->value('is_correct');
+
+        StudentAnswer::updateOrCreate(
+            [
+                'exam_attempt_id' => $request->exam_attempt_id,
+                'question_id' => $request->question_id,
+            ],
+            [
+                'answer_option_id' => $request->answer_option_id,
+                'is_correct' => $isCorrect,
+            ]
+        );
+
+        $totalQuestions = Question::where('exam_id', $examAttempt->exam_id)->count();
+        $answeredQuestions = StudentAnswer::where('exam_attempt_id', $request->exam_attempt_id)->count();
+        $progress = ($answeredQuestions / $totalQuestions) * 100;
+
+        $status = $progress === 100 ? 'Finished' : 'In Progress';
+
+        $examAttempt->update([
+            'progress' => $progress,
+        ]);
+
+        ExamAssignment::where('exam_id', $examAttempt->exam_id)
+            ->where('student_id', $examAttempt->student_id)
+            ->update([
+                'progress' => $progress,
+                'status' => $status,
+            ]);
+
+        return response()->json(['success' => true, 'progress' => $progress]);
     }
 }

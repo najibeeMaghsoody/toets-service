@@ -85,5 +85,41 @@ export const useStudentStore = defineStore("studentStore", {
                 throw error;
             }
         },
+        async fetchExamProgress(examAttemptId) {
+            try {
+                const response = await axios.get(
+                    `${import.meta.env.VITE_API_URL}/api/examattempt/${examAttemptId}`,
+                    {
+                        headers: {
+                            Authorization: `Bearer ${this.token}`,
+                        },
+                    }
+                );
+                return response.data;
+            } catch (error) {
+                console.error("Error fetching exam progress:", error);
+                throw error;
+            }
+        },
+        async saveAnswer(examAttemptId, questionId, answerOptionId) {
+            try {
+                await axios.post(
+                    `${import.meta.env.VITE_API_URL}/api/exam/save-answer`,
+                    {
+                        exam_attempt_id: examAttemptId,
+                        question_id: questionId,
+                        answer_option_id: answerOptionId,
+                    },
+                    {
+                        headers: {
+                            Authorization: `Bearer ${this.token}`,
+                        },
+                    }
+                );
+            } catch (error) {
+                console.error("Error saving answer:", error);
+                throw error;
+            }
+        },
     },
 });
