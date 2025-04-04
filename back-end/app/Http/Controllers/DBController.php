@@ -354,6 +354,13 @@ class DBController extends Controller
                 'completed_at' => now(),
             ]);
 
+            ExamAssignment::where('exam_id', $examAttempt->exam_id)
+                ->where('student_id', $examAttempt->student_id)
+                ->update([
+                    'status' => 'Finished',
+                    'progress' => 100,
+                ]);
+
             return response()->json([
                 'success' => true,
                 'correct_answers' => $correctAnswers,
