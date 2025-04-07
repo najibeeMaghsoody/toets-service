@@ -57,6 +57,15 @@ export default {
                 this.loadingResults = false;
             }
         },
+        async reassignExam(studentId) {
+            try {
+                // Logic to reassign the exam to the student
+                console.log(`Reassigning exam ${this.selectedExamId} to student ${studentId}`);
+                // Add your API call or logic here
+            } catch (error) {
+                console.error('Error reassigning exam:', error);
+            }
+        },
     },
 };
 </script>
@@ -97,6 +106,7 @@ export default {
                         <th>Score</th>
                         <th>Completed At</th>
                         <th>Retake</th>
+                        <th>Actions</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -105,6 +115,15 @@ export default {
                         <td>{{ result.score }}</td>
                         <td>{{ result.completed_at }}</td>
                         <td>{{ result.is_retake }}</td>
+                        <td>
+                            <button
+                                v-if="result.score < 5.5"
+                                class="mdui-btn mdui-btn-raised mdui-color-theme-accent"
+                                @click="reassignExam(result.id)"
+                            >
+                                Reassign
+                            </button>
+                        </td>
                     </tr>
                 </tbody>
             </table>
@@ -142,5 +161,11 @@ export default {
 .no-results-message {
     margin-top: 20px;
     color: red;
+}
+
+.mdui-btn {
+    margin: 0;
+    padding: 5px 10px;
+    font-size: 14px;
 }
 </style>

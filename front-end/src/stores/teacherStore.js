@@ -185,6 +185,7 @@ export const useTeacherStore = defineStore("teacherStore", {
           `${import.meta.env.VITE_API_URL}/api/user_group`,
           {
             headers: {
+              Authorization: `Bearer ${this.token}`, // Ensure the token is included
             },
           }
         );

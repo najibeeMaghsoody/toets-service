@@ -22,7 +22,7 @@ class DBController extends Controller
         'exam',
         'questions',
         'answeroption',
-        'user_group', // Add user_group to the dynamic items
+        'user_group',
         'examassignment',
         'examattempt',
         'studentanswer',
