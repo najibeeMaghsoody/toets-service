@@ -56,16 +56,38 @@ Route::post('/register', function (Request $request) use ($controller) {
     return $controller->register($request);
 });
 
+// Students fetch questions for their exam attempt
+Route::middleware('auth:sanctum')->get('/exam-attempt/{examAttemptId}/questions', function ($examAttemptId) {
+    $user = Auth::user();
+
+    $examAttempt = \App\Models\ExamAttempt::find($examAttemptId);
+
+    if (!$examAttempt || $examAttempt->student_id !== $user->id) {
+        return response()->json(['error' => 'Unauthorized'], 403);
+    }
+
+    $questions = \App\Models\Question::where('exam_id', $examAttempt->exam_id)
+        ->with(['answers' => function ($query) {
+            $query->select('id', 'question_id', 'text');
+        }])
+        ->get();
+
+    return response()->json($questions);
+});
+
+// Teachers fetch and manage questions for exams
 Route::middleware('auth:sanctum')->get('/exam/{examId}/questions', function ($examId) {
     $user = Auth::user();
 
-    $questions = Question::where('exam_id', $examId)
-        ->with(['answers' => function ($query) use ($user) {
-            if ($user->permissions === 'student') {
-                $query->select('id', 'question_id', 'text');
-            } else {
-                $query->select('id', 'question_id', 'text', 'is_correct');
-            }
+    $exam = \App\Models\Exam::find($examId);
+
+    if (!$exam || $exam->teacher_id !== $user->id) {
+        return response()->json(['error' => 'Unauthorized'], 403);
+    }
+
+    $questions = \App\Models\Question::where('exam_id', $examId)
+        ->with(['answers' => function ($query) {
+            $query->select('id', 'question_id', 'text', 'is_correct');
         }])
         ->get();
 
@@ -125,6 +147,9 @@ Route::middleware('auth:sanctum')->get('/exam/{examId}/results', function (Reque
     Log::info("Response from getItem", ['response' => $response]);
     return $response;
 });
+Route::middleware('auth:sanctum')->post('/examassignment', function (Request $request) use ($controller) {
+    return $controller->postItem($request, 'examassignment');
+}); // <-- Gesloten haakje toegevoegd hier
 
 Route::middleware(['auth:sanctum'])->get('/user', function (Request $request) {
     return response()->json($request->user());
@@ -136,6 +161,34 @@ Route::middleware(['auth:sanctum'])->group(function () {
     Route::put('/groups/{id}', [UserGroupController::class, 'updateGroup']);
     Route::delete('/groups/{id}', [UserGroupController::class, 'deleteGroup']); // Alleen docenten
     Route::post('/groups/add-student', [UserGroupController::class, 'addStudentToGroup']); // Alleen docenten
-    Route::delete('/groups/{groupId}/remove-student/{userId}', [UserGroupController::class, 'removeStudentFromGroup']); // Alleen docenten
+    Route::delete('/groups/{groupId}/delete/{studentId}', [UserGroupController::class, 'deleteStudent']);
     Route::get('/examassignments/{group_id}', [UserGroupController::class, 'getAssignmentsByGroup']);
+    Route::get('/groups/{groupId}/students', [UserGroupController::class, 'getStudentsInGroup']);
+});
+
+// Start exam
+Route::middleware('auth:sanctum')->post('/exam/start', [DBController::class, 'startExam']);
+
+// Save Exam Results & Calculate Score
+Route::middleware('auth:sanctum')->post('/exam/results', [DBController::class, 'saveExamResults']);
+
+// Save Answer during exam taking
+Route::middleware('auth:sanctum')->post('/exam/save-answer', [DBController::class, 'saveAnswer']);
+
+Route::middleware('auth:sanctum')->get('/examattempt/{examAttemptId}', function ($examAttemptId) {
+    $examAttempt = \App\Models\ExamAttempt::with('studentAnswers')->find($examAttemptId);
+
+    if (!$examAttempt) {
+        return response()->json(['error' => 'Exam attempt not found'], 404);
+    }
+
+    // Calculate total questions and correct answers
+    $totalQuestions = $examAttempt->studentAnswers->count();
+    $correctAnswers = $examAttempt->studentAnswers->where('is_correct', true)->count();
+
+    return response()->json([
+        'score' => $examAttempt->score,
+        'total_questions' => $totalQuestions,
+        'correct_answers' => $correctAnswers,
+    ]);
 });

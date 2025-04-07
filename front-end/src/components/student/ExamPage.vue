@@ -34,8 +34,17 @@ onMounted(async () => {
     loading.value = false;
 });
 
-const startExam = () => {
-    router.push(`/student/exam/${exam.value.id}/take`);
+const startExam = async () => {
+    try {
+        const examAttemptId = await studentStore.startExam(exam.value.id);
+        if (exam.value.status === 'In Progress') {
+            router.push(`/student/exam/${examAttemptId}/take`);
+        } else {
+            router.push(`/student/exam/${examAttemptId}/take`);
+        }
+    } catch (error) {
+        console.error('Error starting or continuing exam:', error);
+    }
 };
 </script>
 
@@ -66,11 +75,8 @@ const startExam = () => {
                     </p>
                 </div>
                 <div class="mt-6 flex justify-center gap-4">
-                    <mdui-button variant="filled" color="primary" @click="startExam"
-                        v-if="exam.status === 'To Do'">Start
-                        Exam</mdui-button>
-                    <mdui-button variant="filled" color="secondary" v-else-if="exam.status === 'In Progress'">Continue
-                        Exam</mdui-button>
+                    <button @click="startExam" v-if="exam.status === 'To Do'">Start Exam</button>
+                    <button @click="startExam" v-else-if="exam.status === 'In Progress'">Continue Exam</button>
                 </div>
             </div>
         </div>

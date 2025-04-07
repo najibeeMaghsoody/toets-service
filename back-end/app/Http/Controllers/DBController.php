@@ -13,7 +13,6 @@ use App\Models\Exam;
 use App\Models\Question;
 use App\Models\AnswerOption;
 use App\Models\ExamAssignment;
-use App\Models\ExamAttempt; // Ensure ExamAttempt is imported
 
 class DBController extends Controller
 {
@@ -24,6 +23,8 @@ class DBController extends Controller
         'answeroption',
         'user_group', // Add user_group to the dynamic items
         'examassignment',
+        'examattempt',
+        'studentanswer',
 
     ];
 

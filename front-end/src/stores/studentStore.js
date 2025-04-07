@@ -30,12 +30,12 @@ export const useStudentStore = defineStore("studentStore", {
                 console.error("Error fetching exams:", error);
             }
         },
-        async fetchExamQuestions(examId) {
+        async fetchExamAttemptQuestions(examAttemptId) {
             try {
                 const response = await axios.get(
                     `${
                         import.meta.env.VITE_API_URL
-                    }/api/exam/${examId}/questions`,
+                    }/api/exam-attempt/${examAttemptId}/questions`,
                     {
                         headers: {
                             Authorization: `Bearer ${this.token}`,
@@ -44,7 +44,82 @@ export const useStudentStore = defineStore("studentStore", {
                 );
                 return response.data;
             } catch (error) {
-                console.error("Error fetching exam questions:", error);
+                console.error("Error fetching exam attempt questions:", error);
+                throw error;
+            }
+        },
+        async startExam(examId) {
+            try {
+                const response = await axios.post(
+                    import.meta.env.VITE_API_URL + "/api/exam/start",
+                    { exam_id: examId },
+                    {
+                        headers: {
+                            Authorization: `Bearer ${this.token}`,
+                        },
+                    }
+                );
+                return response.data.exam_attempt_id;
+            } catch (error) {
+                console.error("Error starting exam:", error);
+                throw error;
+            }
+        },
+        async submitExamResults(examAttemptId, answers) {
+            try {
+                const response = await axios.post(
+                    import.meta.env.VITE_API_URL + "/api/exam/results",
+                    {
+                        exam_attempt_id: examAttemptId,
+                        answers: answers,
+                    },
+                    {
+                        headers: {
+                            Authorization: `Bearer ${this.token}`,
+                        },
+                    }
+                );
+                return response.data;
+            } catch (error) {
+                console.error("Error submitting exam results:", error);
+                throw error;
+            }
+        },
+        async fetchExamProgress(examAttemptId) {
+            try {
+                const response = await axios.get(
+                    `${
+                        import.meta.env.VITE_API_URL
+                    }/api/examattempt/${examAttemptId}`,
+                    {
+                        headers: {
+                            Authorization: `Bearer ${this.token}`,
+                        },
+                    }
+                );
+                return response.data;
+            } catch (error) {
+                console.error("Error fetching exam progress:", error);
+                throw error;
+            }
+        },
+        async saveAnswer(examAttemptId, questionId, answerOptionId) {
+            try {
+                await axios.post(
+                    `${import.meta.env.VITE_API_URL}/api/exam/save-answer`,
+                    {
+                        exam_attempt_id: examAttemptId,
+                        question_id: questionId,
+                        answer_option_id: answerOptionId,
+                    },
+                    {
+                        headers: {
+                            Authorization: `Bearer ${this.token}`,
+                        },
+                    }
+                );
+            } catch (error) {
+                console.error("Error saving answer:", error);
                 throw error;
             }
         },
