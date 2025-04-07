@@ -20,17 +20,18 @@ class StatisticsController extends Controller
     public function getStatistics(Request $request)
     {
         $examCount = Exam::count();
-        $examsDoneCount = ExamAttempt::count();
+        $examsDoneCount = ExamAttempt::whereNotNull('completed_at')->count();
+        $examsFailedCount = ExamAttempt::where('score', '<', 55)->count();
+        $examsPassedCount = ExamAttempt::where('score', '>=', 55)->count();
 
-        $correctAnswers = StudentAnswer::where('is_correct', true)->count();
         $incorrectAnswers = StudentAnswer::where('is_correct', false)->count();
 
         $data = [
             'exam_count' => $examCount,
-            'correct_to_incorrect_ratio' => [
-                'correct' => $correctAnswers,
-                'incorrect' => $incorrectAnswers,
-            ],
+            'incorrect_answers' => $incorrectAnswers,
+            'exams_done_count' => $examsDoneCount,
+            'exams_failed_count' => $examsFailedCount,
+            'exams_passed_count' => $examsPassedCount,
         ];
 
         return response()->json($data);
