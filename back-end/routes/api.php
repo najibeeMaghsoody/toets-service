@@ -12,6 +12,7 @@ use App\Models\Exam;
 use App\Models\Question;
 use App\Models\AnswerOption;
 use Illuminate\Support\Facades\Validator;
+use App\Http\Controllers\StatisticsController;
 
 $controller = new DBController();
 $item = $controller->getItems();
@@ -153,6 +154,11 @@ Route::middleware('auth:sanctum')->post('/examassignment', function (Request $re
 
 Route::middleware(['auth:sanctum'])->get('/user', function (Request $request) {
     return response()->json($request->user());
+});
+
+Route::middleware('auth:sanctum')->get('/statistics', function (Request $request) {
+    $controller = new StatisticsController();
+    return $controller->getStatistics($request);
 });
 
 Route::middleware(['auth:sanctum'])->group(function () {
