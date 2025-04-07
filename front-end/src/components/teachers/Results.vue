@@ -6,34 +6,55 @@ export default {
     data() {
         return {
             results: [],
-            loading: true,
+            selectedExamId: null,
+            loadingExams: true,
+            loadingResults: false,
             errorMessage: '',
         };
     },
-    props: {
-        examId: {
-            type: Number,
-            required: true,
-        },
-    },
     computed: {
-        ...mapState(useTeacherStore, ['token']),
+        ...mapState(useTeacherStore, ['exams', 'token']), // Use the `exams` state directly from the store
     },
     mounted() {
-        this.fetchResults();
+        this.loadExams();
     },
     methods: {
-        ...mapActions(useTeacherStore, ['fetchExamResults']),
-        async fetchResults() {
-            this.loading = true;
+        ...mapActions(useTeacherStore, ['fetchExams', 'fetchExamResults']),
+        async loadExams() {
+            this.loadingExams = true;
             this.errorMessage = '';
             try {
-                this.results = await this.fetchExamResults(this.examId);
+                await this.fetchExams();
+            } catch (error) {
+                this.errorMessage = error.response?.data?.message || 'Failed to fetch exams.';
+                console.error('Error fetching exams:', error);
+            } finally {
+                this.loadingExams = false;
+            }
+        },
+        async fetchResults(examId) {
+            this.loadingResults = true;
+            this.errorMessage = '';
+            this.selectedExamId = examId;
+            try {
+                const response = await this.fetchExamResults(examId);
+                if (response && response.success && Array.isArray(response.rows)) {
+                    this.results = response.rows.map(result => ({
+                        id: result.id,
+                        student_name: result.student_name,
+                        score: result.score,
+                        completed_at: result.completed_at ? new Date(result.completed_at).toLocaleString() : 'Not Completed',
+                        is_retake: result.is_retake,
+                    }));
+                } else {
+                    this.results = [];
+                    throw new Error('Unexpected response format');
+                }
             } catch (error) {
                 this.errorMessage = error.response?.data?.message || 'Failed to fetch results.';
                 console.error('Error fetching results:', error);
             } finally {
-                this.loading = false;
+                this.loadingResults = false;
             }
         },
     },
@@ -43,28 +64,51 @@ export default {
 <template>
     <div class="results-page">
         <h1>Exam Results</h1>
-        <Spinner v-if="loading" />
-        <div v-if="errorMessage" class="error-message">
+
+        <!-- Exams Card List -->
+        <div v-if="loadingExams" class="loading-message">Loading exams...</div>
+        <div v-else-if="errorMessage" class="error-message">
             <p class="text-red-500">{{ errorMessage }}</p>
         </div>
-        <table v-if="!loading && !errorMessage" class="results-table">
-            <thead>
-                <tr>
-                    <th>Student Name</th>
-                    <th>Score</th>
-                    <th>Completed At</th>
-                    <th>Retake</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr v-for="result in results" :key="result.id">
-                    <td>{{ result.student_name }}</td>
-                    <td>{{ result.score }}</td>
-                    <td>{{ result.completed_at || 'Not Completed' }}</td>
-                    <td>{{ result.is_retake ? 'Yes' : 'No' }}</td>
-                </tr>
-            </tbody>
-        </table>
+        <div v-else class="mdui-grid gap-4 grid grid-cols-auto-fill">
+            <mdui-card
+                v-for="exam in exams"
+                :key="exam.id"
+                class="p-4 rounded-lg card-background select-none flex flex-col border border-gray-300 relative"
+                                @click="fetchResults(exam.id)"
+            >
+                <div class="mdui-card-primary">
+                    <div class="mdui-card-primary-title">{{ exam.title }}</div>
+                    <div class="mdui-card-primary-subtitle">{{ exam.description }}</div>
+                </div>
+            </mdui-card>
+        </div>
+
+        <!-- Results Table -->
+        <div v-if="loadingResults" class="loading-message">Loading results...</div>
+        <div v-else-if="selectedExamId && results.length === 0" class="no-results-message">
+            No results found for this exam.
+        </div>
+        <div v-else-if="selectedExamId && results.length > 0" class="mdui-table-fluid">
+            <table class="mdui-table mdui-table-hoverable">
+                <thead>
+                    <tr>
+                        <th>Student Name</th>
+                        <th>Score</th>
+                        <th>Completed At</th>
+                        <th>Retake</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr v-for="result in results" :key="result.id">
+                        <td>{{ result.student_name }}</td>
+                        <td>{{ result.score }}</td>
+                        <td>{{ result.completed_at }}</td>
+                        <td>{{ result.is_retake }}</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
     </div>
 </template>
 
@@ -73,25 +117,29 @@ export default {
     padding: 20px;
 }
 
-.results-table {
-    width: 100%;
-    border-collapse: collapse;
-    margin-top: 20px;
+.mdui-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    gap: 20px;
 }
 
-.results-table th,
-.results-table td {
-    border: 1px solid #ddd;
-    padding: 8px;
-    text-align: left;
+.mdui-card {
+    background-color: #fff;
+    transition: transform 0.2s, box-shadow 0.2s;
+    border-radius: 10px;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+    padding: 16px;
+    cursor: pointer;
 }
 
-.results-table th {
-    background-color: #f4f4f4;
-    font-weight: bold;
+.mdui-card:hover {
+    transform: scale(1.05);
+    box-shadow: 0 8px 16px rgba(0, 0, 0, 0.2);
 }
 
-.error-message {
+.error-message,
+.loading-message,
+.no-results-message {
     margin-top: 20px;
     color: red;
 }

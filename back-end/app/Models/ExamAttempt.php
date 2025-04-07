@@ -2,13 +2,10 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class ExamAttempt extends Model
 {
-    use HasFactory;
-
     protected $table = 'examattempt';
 
     protected $fillable = [
@@ -18,6 +15,8 @@ class ExamAttempt extends Model
         'completed_at',
         'is_retake',
     ];
+
+    public $timestamps = false;
 
     public function student()
     {

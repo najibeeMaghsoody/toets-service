@@ -13,6 +13,7 @@ use App\Models\Exam;
 use App\Models\Question;
 use App\Models\AnswerOption;
 use App\Models\ExamAssignment;
+use App\Models\ExamAttempt; // Ensure ExamAttempt is imported
 
 class DBController extends Controller
 {
@@ -32,44 +33,66 @@ class DBController extends Controller
 
     public function getItem(Request $request, $item, $id = null)
     {
+        Log::info("getItem called", ['item' => $item, 'id' => $id, 'filters' => $request->query('filter')]);
+
         if ($item === 'exam') {
             $userId = $request->user()->id;
+            Log::info("Fetching exams for teacher", ['teacher_id' => $userId]);
             $query = Exam::where('teacher_id', $userId);
+        } elseif ($item === 'examattempt') {
+            Log::info("Fetching exam attempts with student relationship");
+            $query = ExamAttempt::with('student');
         } else {
+            Log::info("Fetching from table", ['table' => $item]);
             $query = DB::table($item);
         }
 
         if ($id) {
+            Log::info("Fetching specific record", ['id' => $id]);
             $query->where('id', $id);
             $result = $query->first();
+            Log::info("Fetched record", ['result' => $result]);
         } else {
             $filters = $request->query('filter');
             if ($filters) {
                 foreach ($filters as $key => $value) {
+                    Log::info("Applying filter", ['key' => $key, 'value' => $value]);
                     $query->where($key, $value);
-                }
-            }
-
-            if ($item === 'devices') {
-                $roomId = $request->query('rooms_id');
-                if ($roomId) {
-                    $query->where('rooms_id', $roomId);
                 }
             }
 
             $countQuery = clone $query;
             $totalRows = $countQuery->count();
+            Log::info("Total rows found", ['total' => $totalRows]);
 
             $query->limit($request->query('limit', 10));
             $query->offset($request->query('offset', 0));
 
+            $rows = $query->get();
+            Log::info("Fetched rows", ['rows' => $rows]);
+
+            // Ensure proper formatting for `examattempt`
+            if ($item === 'examattempt') {
+                $rows = $rows->map(function ($attempt) {
+                    return [
+                        'id' => $attempt->id,
+                        'student_name' => $attempt->student->name ?? 'Unknown',
+                        'score' => $attempt->score,
+                        'completed_at' => $attempt->completed_at,
+                        'is_retake' => $attempt->is_retake ? 'Yes' : 'No',
+                    ];
+                });
+                Log::info("Formatted exam attempts", ['rows' => $rows]);
+            }
+
             $result = [
                 'success' => true,
                 'total' => $totalRows,
-                'rows' => $query->get()
+                'rows' => $rows,
             ];
         }
 
+        Log::info("Returning result", ['result' => $result]);
         return response()->json($result);
     }
 
@@ -247,5 +270,5 @@ class DBController extends Controller
 
         return response()->json($exams);
     }
-    
+
 }

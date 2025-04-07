@@ -113,6 +113,19 @@ Route::middleware('auth:sanctum')->get('/student/{studentId}/exams', function ($
         ->get();
     return response()->json($exams);
 });
+
+Route::middleware('auth:sanctum')->get('/exam/{examId}/results', function (Request $request, $examId) use ($controller) {
+    if ($examId === 'undefined' || !is_numeric($examId)) {
+        Log::error("Invalid examId provided", ['examId' => $examId]);
+        return response()->json(['success' => false, 'message' => 'Invalid exam ID.'], 400);
+    }
+
+    Log::info("Fetching results for examId", ['examId' => $examId]);
+    $response = $controller->getItem($request->merge(['filter' => ['exam_id' => $examId]]), 'examattempt');
+    Log::info("Response from getItem", ['response' => $response]);
+    return $response;
+});
+
 Route::middleware(['auth:sanctum'])->get('/user', function (Request $request) {
     return response()->json($request->user());
 });

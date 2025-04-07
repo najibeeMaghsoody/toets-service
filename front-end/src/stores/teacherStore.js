@@ -5,8 +5,8 @@ import Cookies from "js-cookie";
 export const useTeacherStore = defineStore("teacherStore", {
   state: () => ({
     exams: [],
-    groups: [], // Add groups state
-    students: [], // Add students state
+    groups: [],
+    students: [],
     permissionDenied: false,
   }),
   getters: {
@@ -16,17 +16,18 @@ export const useTeacherStore = defineStore("teacherStore", {
     async fetchExams() {
       try {
         const response = await axios.get(
-          import.meta.env.VITE_API_URL + "/api/exam",
+          `${import.meta.env.VITE_API_URL}/api/exam`,
           {
             headers: {
               Authorization: `Bearer ${this.token}`,
             },
           }
         );
-        this.exams = response.data.rows;
+        this.exams = response.data.rows || []; // Ensure `rows` is an array
       } catch (error) {
-        this.permissionDenied = true;
         console.error("Error fetching exams:", error);
+        this.permissionDenied = true;
+        throw error; // Avoid silent failures
       }
     },
     async fetchExamQuestions(examId) {
@@ -209,6 +210,22 @@ export const useTeacherStore = defineStore("teacherStore", {
         this.students = response.data.rows;
       } catch (error) {
         console.error("Error fetching students:", error);
+        throw error;
+      }
+    },
+    async fetchExamResults(examId) {
+      try {
+        const response = await axios.get(
+          `${import.meta.env.VITE_API_URL}/api/exam/${examId}/results`,
+          {
+            headers: {
+              Authorization: `Bearer ${this.token}`,
+            },
+          }
+        );
+        return response.data;
+      } catch (error) {
+        console.error("Error fetching exam results:", error);
         throw error;
       }
     },
