@@ -18,8 +18,6 @@ class ExamAttempt extends Model
         'is_retake',
     ];
 
-    public $timestamps = false;
-
     public function student()
     {
         return $this->belongsTo(User::class, 'student_id');
