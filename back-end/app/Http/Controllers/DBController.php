@@ -13,6 +13,7 @@ use App\Models\Exam;
 use App\Models\Question;
 use App\Models\AnswerOption;
 use App\Models\ExamAssignment;
+use App\Models\ExamAttempt;
 
 class DBController extends Controller
 {
