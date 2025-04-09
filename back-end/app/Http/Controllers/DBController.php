@@ -181,6 +181,10 @@ class DBController extends Controller
                         'max_allowed_mistakes' => 'nullable|integer|min:0',
                     ]);
 
+                    // Convert start_time and end_time to proper datetime format
+                    $data['start_time'] = $request->input('start_time') ? date('Y-m-d H:i:s', strtotime($request->input('start_time'))) : null;
+                    $data['end_time'] = $request->input('end_time') ? date('Y-m-d H:i:s', strtotime($request->input('end_time'))) : null;
+
                     if (empty($data['start_time']) || empty($data['end_time'])) {
                         $data['status'] = 'To Do';
                     }
