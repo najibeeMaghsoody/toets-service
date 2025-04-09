@@ -14,7 +14,6 @@ use App\Models\Question;
 use App\Models\AnswerOption;
 use App\Models\ExamAssignment;
 use App\Models\ExamAttempt;
-use App\Models\StudentAnswer;
 
 class DBController extends Controller
 {
