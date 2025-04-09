@@ -1,6 +1,7 @@
 <script>
 import { mapActions, mapState } from 'pinia';
 import { useTeacherStore } from '@/stores/teacherStore.js';
+import axios from 'axios';
 
 export default {
     data() {
@@ -19,7 +20,7 @@ export default {
         this.loadExams();
     },
     methods: {
-        ...mapActions(useTeacherStore, ['fetchExams', 'fetchExamResults']),
+        ...mapActions(useTeacherStore, ['fetchExams', 'fetchExamResults', 'createExamAssignment']),
         async loadExams() {
             this.loadingExams = true;
             this.errorMessage = '';
@@ -59,11 +60,18 @@ export default {
         },
         async reassignExam(studentId) {
             try {
-                // Logic to reassign the exam to the student
-                console.log(`Reassigning exam ${this.selectedExamId} to student ${studentId}`);
-                // Add your API call or logic here
+                await this.createExamAssignment({
+                    exam_id: this.selectedExamId,
+                    student_id: studentId,
+                    start_time: null, // Adjust if needed
+                    end_time: null, // Adjust if needed
+                    max_allowed_mistakes: 0, // Adjust if needed
+                });
+
+                alert(`Exam reassigned to student with ID: ${studentId}`);
             } catch (error) {
                 console.error('Error reassigning exam:', error);
+                alert('Failed to reassign exam. Please try again.');
             }
         },
     },
@@ -84,7 +92,7 @@ export default {
                 v-for="exam in exams"
                 :key="exam.id"
                 class="p-4 rounded-lg card-background select-none flex flex-col border border-gray-300 relative"
-                                @click="fetchResults(exam.id)"
+                @click="fetchResults(exam.id)"
             >
                 <div class="mdui-card-primary">
                     <div class="mdui-card-primary-title">{{ exam.title }}</div>

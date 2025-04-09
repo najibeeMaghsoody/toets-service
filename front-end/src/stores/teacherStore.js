@@ -229,5 +229,22 @@ export const useTeacherStore = defineStore("teacherStore", {
         throw error;
       }
     },
+    async createExamAssignment(assignmentData) {
+      try {
+        const response = await axios.post(
+          `${import.meta.env.VITE_API_URL}/api/examassignment`,
+          assignmentData,
+          {
+            headers: {
+              Authorization: `Bearer ${this.token}`,
+            },
+          }
+        );
+        return response.data;
+      } catch (error) {
+        console.error("Error creating exam assignment:", error);
+        throw error;
+      }
+    },
   },
 });
