@@ -30,7 +30,7 @@ export const useStudentStore = defineStore("studentStore", {
                 console.error("Error fetching exams:", error);
             }
         },
-        async fetchExamAttemptQuestions(examAttemptId) {
+        async fetchExamQuestions(examAttemptId) {
             try {
                 const response = await axios.get(
                     `${
