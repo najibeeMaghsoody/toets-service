@@ -30,7 +30,8 @@ class DBController extends Controller
 
     ];
 
-    public function getItems(){
+    public function getItems()
+    {
         return $this->items;
     }
 
@@ -175,11 +176,36 @@ class DBController extends Controller
                         'exam_id' => 'required|exists:exam,id',
                         'group_id' => 'nullable|exists:user_group,id',
                         'student_id' => 'nullable|exists:users,id',
-                        'start_time' => 'nullable|date', // Make start_time optional
-                        'end_time' => 'nullable|date|after:start_time', // Make end_time optional
+                        'start_time' => 'nullable|date',
+                        'end_time' => 'nullable|date|after:start_time',
                         'max_allowed_mistakes' => 'nullable|integer|min:0',
                     ]);
+
+                    if (empty($data['start_time']) || empty($data['end_time'])) {
+                        $data['status'] = 'To Do';
+                    }
+
                     $assignment = ExamAssignment::create($data);
+
+                    if (!empty($data['student_id'])) {
+                        ExamAttempt::create([
+                            'student_id' => $data['student_id'],
+                            'exam_id' => $data['exam_id'],
+                            'is_retake' => false,
+                        ]);
+                    } elseif (!empty($data['group_id'])) {
+                        $students = DB::table('users')
+                            ->where('group_id', $data['group_id'])
+                            ->get();
+
+                        foreach ($students as $student) {
+                            ExamAttempt::create([
+                                'student_id' => $student->id,
+                                'exam_id' => $data['exam_id'],
+                                'is_retake' => false,
+                            ]);
+                        }
+                    }
                     return response()->json(['success' => true, 'item' => $assignment], 200);
             }
 
@@ -215,7 +241,8 @@ class DBController extends Controller
         }
     }
 
-    public function register(Request $request) {
+    public function register(Request $request)
+    {
         try {
             // Validate the incoming request with stronger email validation
             $request->validate([
@@ -243,7 +270,6 @@ class DBController extends Controller
                 'token' => $token,
                 'user' => $user,
             ], 201);
-
         } catch (\Illuminate\Validation\ValidationException $e) {
             return response()->json([
                 'success' => false,
