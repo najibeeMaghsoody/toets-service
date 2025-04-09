@@ -175,18 +175,14 @@ class DBController extends Controller
                         'exam_id' => 'required|exists:exam,id',
                         'group_id' => 'nullable|exists:user_group,id',
                         'student_id' => 'nullable|exists:users,id',
-                        'start_time' => 'nullable|date',
-                        'end_time' => 'nullable|date|after:start_time',
+                        'start_time' => 'required|date',
+                        'end_time' => 'required|date|after:start_time',
                         'max_allowed_mistakes' => 'nullable|integer|min:0',
                     ]);
 
                     // Convert start_time and end_time to proper datetime format
-                    $data['start_time'] = $request->input('start_time') ? date('Y-m-d H:i:s', strtotime($request->input('start_time'))) : null;
-                    $data['end_time'] = $request->input('end_time') ? date('Y-m-d H:i:s', strtotime($request->input('end_time'))) : null;
-
-                    if (empty($data['start_time']) || empty($data['end_time'])) {
-                        $data['status'] = 'To Do';
-                    }
+                    $data['start_time'] = date('Y-m-d H:i:s', strtotime($request->input('start_time')));
+                    $data['end_time'] = date('Y-m-d H:i:s', strtotime($request->input('end_time')));
 
                     $assignment = ExamAssignment::create($data);
 

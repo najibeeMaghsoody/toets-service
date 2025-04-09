@@ -48,10 +48,6 @@ export default {
             },
             assignErrorMessage: '', // For group assignment errors
             assignStudentErrorMessage: '', // For student assignment errors
-            noStartEndTime: true, // Default to true
-            noStudentStartEndTime: true, // Default to true for student modal
-            timeLimit: false, // Default to false for group modal
-            studentTimeLimit: false, // Default to false for student modal
         };
     },
     computed: {
@@ -321,8 +317,8 @@ export default {
         async assignToGroup() {
             // Reset validation errors
             this.assignErrors.group = !this.selectedGroupId;
-            this.assignErrors.startTime = !this.noStartEndTime && !this.assignStartTime;
-            this.assignErrors.endTime = !this.noStartEndTime && !this.assignEndTime;
+            this.assignErrors.startTime = !this.assignStartTime; // Always required
+            this.assignErrors.endTime = !this.assignEndTime; // Always required
             this.assignErrors.maxMistakes = this.assignMaxMistakes === null || this.assignMaxMistakes === '';
 
             // If any field is invalid, stop submission
@@ -332,8 +328,8 @@ export default {
             }
 
             try {
-                const startTime = this.noStartEndTime ? null : this.assignStartTime.replace('T', ' ');
-                const endTime = this.noStartEndTime ? null : this.assignEndTime.replace('T', ' ');
+                const startTime = this.assignStartTime.replace('T', ' ');
+                const endTime = this.assignEndTime.replace('T', ' ');
 
                 await axios.post(
                     `${import.meta.env.VITE_API_URL}/api/examassignment`,
@@ -346,7 +342,7 @@ export default {
                     },
                     {
                         headers: {
-                            Authorization: `Bearer ${this.token}`, // Use the token from the teacherStore
+                            Authorization: `Bearer ${this.token}`,
                         },
                     }
                 );
@@ -361,8 +357,8 @@ export default {
         async assignToStudent() {
             // Reset validation errors
             this.assignStudentErrors.student = !this.assignStudentId;
-            this.assignStudentErrors.startTime = !this.noStudentStartEndTime && !this.assignStudentStartTime;
-            this.assignStudentErrors.endTime = !this.noStudentStartEndTime && !this.assignStudentEndTime;
+            this.assignStudentErrors.startTime = !this.assignStudentStartTime; // Always required
+            this.assignStudentErrors.endTime = !this.assignStudentEndTime; // Always required
             this.assignStudentErrors.maxMistakes = this.assignStudentMaxMistakes === null || this.assignStudentMaxMistakes === '';
 
             // If any field is invalid, stop submission
@@ -372,8 +368,8 @@ export default {
             }
 
             try {
-                const startTime = this.noStudentStartEndTime ? null : this.assignStudentStartTime.replace('T', ' ');
-                const endTime = this.noStudentStartEndTime ? null : this.assignStudentEndTime.replace('T', ' ');
+                const startTime = this.assignStudentStartTime.replace('T', ' ');
+                const endTime = this.assignStudentEndTime.replace('T', ' ');
 
                 await axios.post(
                     `${import.meta.env.VITE_API_URL}/api/examassignment`,
@@ -386,7 +382,7 @@ export default {
                     },
                     {
                         headers: {
-                            Authorization: `Bearer ${this.token}`, // Use the token from the teacherStore
+                            Authorization: `Bearer ${this.token}`,
                         },
                     }
                 );
@@ -396,32 +392,6 @@ export default {
             } catch (error) {
                 this.assignStudentErrorMessage = error.response?.data?.message || error.response?.data?.error || "An error occurred while assigning to student.";
                 console.error("Error assigning to student:", error);
-            }
-        },
-        toggleStartEndTime() {
-            if (this.noStartEndTime) {
-                this.assignStartTime = '';
-                this.assignEndTime = '';
-            }
-        },
-        toggleStudentStartEndTime() {
-            if (this.noStudentStartEndTime) {
-                this.assignStudentStartTime = '';
-                this.assignStudentEndTime = '';
-            }
-        },
-        toggleTimeLimit() {
-            this.timeLimit = !this.timeLimit; // Toggle the state
-            if (!this.timeLimit) {
-                this.assignStartTime = '';
-                this.assignEndTime = '';
-            }
-        },
-        toggleStudentTimeLimit() {
-            this.studentTimeLimit = !this.studentTimeLimit; // Toggle the state
-            if (!this.studentTimeLimit) {
-                this.assignStudentStartTime = '';
-                this.assignStudentEndTime = '';
             }
         },
     }
@@ -542,18 +512,11 @@ export default {
                     <span v-if="assignErrors.group" class="text-red-500 text-sm">Group is required.</span>
                 </div>
 
-                <div class="mt-4">
-                    <mdui-checkbox v-model="timeLimit" @change="toggleTimeLimit">
-                        Time Limit
-                    </mdui-checkbox>
-                </div>
-
                 <mdui-text-field
                     label="Start Time"
                     type="datetime-local"
                     v-model="assignStartTime"
                     class="mt-4"
-                    :disabled="!timeLimit"
                 />
                 <span v-if="assignErrors.startTime" class="text-red-500 text-sm">Start time is required.</span>
 
@@ -562,7 +525,6 @@ export default {
                     type="datetime-local"
                     v-model="assignEndTime"
                     class="mt-4"
-                    :disabled="!timeLimit"
                 />
                 <span v-if="assignErrors.endTime" class="text-red-500 text-sm">End time is required.</span>
 
@@ -597,18 +559,11 @@ export default {
                 <span v-if="assignStudentErrors.student" class="text-red-500 text-sm">Student is required.</span>
             </div>
 
-            <div class="mt-4">
-                <mdui-checkbox v-model="studentTimeLimit" @change="toggleStudentTimeLimit">
-                Time Limit
-                </mdui-checkbox>
-            </div>
-
             <mdui-text-field
                 label="Start Time"
                 type="datetime-local"
                 v-model="assignStudentStartTime"
                 class="mt-4"
-                :disabled="!studentTimeLimit"
             />
             <span v-if="assignStudentErrors.startTime" class="text-red-500 text-sm">Start time is required.</span>
 
@@ -617,7 +572,6 @@ export default {
                 type="datetime-local"
                 v-model="assignStudentEndTime"
                 class="mt-4"
-                :disabled="!studentTimeLimit"
             />
             <span v-if="assignStudentErrors.endTime" class="text-red-500 text-sm">End time is required.</span>
 
