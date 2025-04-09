@@ -37,8 +37,6 @@ onMounted(async () => {
         <div v-else-if="result">
             <h1 class="text-3xl font-bold mb-6">Exam Results</h1>
             <p class="text-lg">Score: {{ result.score }}</p>
-            <p class="text-lg">Correct Answers: {{ result.correct_answers }}</p>
-            <p class="text-lg">Total Questions: {{ result.total_questions }}</p>
         </div>
         <div v-else>
             <p class="text-lg font-semibold text-red-500">Failed to load exam results.</p>
