@@ -14,7 +14,6 @@ use App\Models\Question;
 use App\Models\AnswerOption;
 use App\Models\ExamAssignment;
 use App\Models\ExamAttempt;
-use App\Models\StudentAnswer;
 
 class DBController extends Controller
 {
@@ -175,15 +174,10 @@ class DBController extends Controller
                         'exam_id' => 'required|exists:exam,id',
                         'group_id' => 'nullable|exists:user_group,id',
                         'student_id' => 'nullable|exists:users,id',
-                        'start_time' => 'nullable|date', // Ensure start_time is a valid date
-                        'end_time' => 'nullable|date|after_or_equal:start_time', // Ensure end_time is after start_time
+                        'start_time' => 'nullable|date', // Make start_time optional
+                        'end_time' => 'nullable|date|after:start_time', // Make end_time optional
                         'max_allowed_mistakes' => 'nullable|integer|min:0',
                     ]);
-
-                    // Convert start_time and end_time to proper datetime format
-                    $data['start_time'] = $request->input('start_time') ? date('Y-m-d H:i:s', strtotime($request->input('start_time'))) : null;
-                    $data['end_time'] = $request->input('end_time') ? date('Y-m-d H:i:s', strtotime($request->input('end_time'))) : null;
-
                     $assignment = ExamAssignment::create($data);
                     return response()->json(['success' => true, 'item' => $assignment], 200);
             }
@@ -279,174 +273,4 @@ class DBController extends Controller
         return response()->json($exams);
     }
 
-    public function startExam(Request $request)
-    {
-        try {
-            $request->validate([
-                'exam_id' => 'required|exists:exam,id',
-            ]);
-
-            $user = $request->user();
-
-            $existingAttempt = ExamAttempt::where('exam_id', $request->exam_id)
-                ->where('student_id', $user->id)
-                ->whereNull('completed_at')
-                ->first();
-
-            if ($existingAttempt) {
-                $lastAnsweredQuestion = StudentAnswer::where('exam_attempt_id', $existingAttempt->id)
-                    ->orderBy('question_id', 'desc')
-                    ->first();
-
-                $nextQuestionId = $lastAnsweredQuestion
-                    ? Question::where('exam_id', $request->exam_id)
-                    ->where('id', '>', $lastAnsweredQuestion->question_id)
-                    ->orderBy('id')
-                    ->value('id')
-                    : Question::where('exam_id', $request->exam_id)
-                    ->orderBy('id')
-                    ->value('id');
-
-                return response()->json([
-                    'success' => true,
-                    'exam_attempt_id' => $existingAttempt->id,
-                    'progress' => $existingAttempt->progress,
-                    'next_question_id' => $nextQuestionId,
-                ]);
-            }
-
-            $examAttempt = ExamAttempt::create([
-                'student_id' => $user->id,
-                'exam_id' => $request->exam_id,
-                'is_retake' => false,
-            ]);
-
-            $firstQuestionId = Question::where('exam_id', $request->exam_id)
-                ->orderBy('id')
-                ->value('id');
-
-            return response()->json([
-                'success' => true,
-                'exam_attempt_id' => $examAttempt->id,
-                'progress' => 0,
-                'next_question_id' => $firstQuestionId,
-            ]);
-        } catch (\Exception $e) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Failed to start exam',
-                'error' => $e->getMessage(),
-            ], 500);
-        }
-    }
-
-    public function saveExamResults(Request $request)
-    {
-        try {
-            $request->validate([
-                'exam_attempt_id' => 'required|exists:examattempt,id',
-                'answers' => 'required|array',
-                'answers.*.question_id' => 'required|exists:question,id',
-                'answers.*.answer_option_id' => 'required|exists:answeroption,id',
-            ]);
-
-            $examAttemptId = $request->input('exam_attempt_id');
-            $answers = $request->input('answers');
-
-            $correctAnswers = 0;
-            $totalQuestions = count($answers);
-
-            foreach ($answers as $answer) {
-                $isCorrect = AnswerOption::where('id', $answer['answer_option_id'])
-                    ->where('is_correct', true)
-                    ->exists();
-
-                StudentAnswer::create([
-                    'exam_attempt_id' => $examAttemptId,
-                    'question_id' => $answer['question_id'],
-                    'answer_option_id' => $answer['answer_option_id'],
-                    'is_correct' => $isCorrect,
-                ]);
-
-                if ($isCorrect) {
-                    $correctAnswers++;
-                }
-            }
-
-            $score = ($correctAnswers / $totalQuestions) * 10;
-
-            $examAttempt = ExamAttempt::find($examAttemptId);
-            $examAttempt->update([
-                'score' => $score,
-                'completed_at' => now(),
-            ]);
-
-            ExamAssignment::where('exam_id', $examAttempt->exam_id)
-                ->where('student_id', $examAttempt->student_id)
-                ->update([
-                    'status' => 'Finished',
-                    'progress' => 100,
-                ]);
-
-            return response()->json([
-                'success' => true,
-                'correct_answers' => $correctAnswers,
-                'total_questions' => $totalQuestions,
-                'score' => $score,
-            ]);
-        } catch (\Exception $e) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Failed to save exam results',
-                'error' => $e->getMessage(),
-            ], 500);
-        }
-    }
-
-    public function saveAnswer(Request $request)
-    {
-        $request->validate([
-            'exam_attempt_id' => 'required|exists:examattempt,id',
-            'question_id' => 'required|exists:question,id',
-            'answer_option_id' => 'required|exists:answeroption,id',
-        ]);
-
-        $examAttempt = ExamAttempt::find($request->exam_attempt_id);
-
-        if (!$examAttempt || $examAttempt->student_id !== $request->user()->id) {
-            return response()->json(['error' => 'Unauthorized'], 403);
-        }
-
-        $isCorrect = AnswerOption::where('id', $request->answer_option_id)->value('is_correct');
-
-        StudentAnswer::updateOrCreate(
-            [
-                'exam_attempt_id' => $request->exam_attempt_id,
-                'question_id' => $request->question_id,
-            ],
-            [
-                'answer_option_id' => $request->answer_option_id,
-                'is_correct' => $isCorrect,
-            ]
-        );
-
-        $totalQuestions = Question::where('exam_id', $examAttempt->exam_id)->count();
-        $answeredQuestions = StudentAnswer::where('exam_attempt_id', $request->exam_attempt_id)->count();
-        $progress = ($answeredQuestions / $totalQuestions) * 100;
-
-        $status = $progress === 100 ? 'Finished' : 'In Progress';
-
-        $examAttempt->update([
-            'progress' => $progress,
-        ]);
-
-        ExamAssignment::where('exam_id', $examAttempt->exam_id)
-            ->where('student_id', $examAttempt->student_id)
-            ->update([
-                'progress' => $progress,
-                'status' => $status,
-            ]);
-
-        return response()->json(['success' => true, 'progress' => $progress]);
-    }
 }
