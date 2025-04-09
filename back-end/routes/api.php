@@ -58,42 +58,10 @@ Route::post('/register', function (Request $request) use ($controller) {
 });
 
 // Students fetch questions for their exam attempt
-Route::middleware('auth:sanctum')->get('/exam-attempt/{examAttemptId}/questions', function ($examAttemptId) {
-    $user = Auth::user();
-
-    $examAttempt = \App\Models\ExamAttempt::find($examAttemptId);
-
-    if (!$examAttempt || $examAttempt->student_id !== $user->id) {
-        return response()->json(['error' => 'Unauthorized'], 403);
-    }
-
-    $questions = \App\Models\Question::where('exam_id', $examAttempt->exam_id)
-        ->with(['answers' => function ($query) {
-            $query->select('id', 'question_id', 'text');
-        }])
-        ->get();
-
-    return response()->json($questions);
-});
+Route::middleware('auth:sanctum')->get('/exam-attempt/{examAttemptId}/questions', [DBController::class, 'getExamAttemptQuestions']);
 
 // Teachers fetch and manage questions for exams
-Route::middleware('auth:sanctum')->get('/exam/{examId}/questions', function ($examId) {
-    $user = Auth::user();
-
-    $exam = \App\Models\Exam::find($examId);
-
-    if (!$exam || $exam->teacher_id !== $user->id) {
-        return response()->json(['error' => 'Unauthorized'], 403);
-    }
-
-    $questions = \App\Models\Question::where('exam_id', $examId)
-        ->with(['answers' => function ($query) {
-            $query->select('id', 'question_id', 'text', 'is_correct');
-        }])
-        ->get();
-
-    return response()->json($questions);
-});
+Route::middleware('auth:sanctum')->get('/exam/{examId}/questions', [DBController::class, 'getExamQuestions']);
 
 Route::middleware('auth:sanctum')->get('/student/{studentId}/exams', function ($studentId) use ($controller) {
     return $controller->getStudentExams($studentId);
@@ -124,33 +92,13 @@ Route::middleware('auth:sanctum')->delete('/{item}/{id}', function (Request $req
     return $controller->deleteItem($request, $item, $id);
 })->where('item', implode('|', $controller->getItems()));
 
-Route::middleware('auth:sanctum')->get('/student/{studentId}/exams', function ($studentId) {
-    $exams = DB::table('examassignment')
-        ->join('exam', 'examassignment.exam_id', '=', 'exam.id')
-        ->leftJoin('examattempt', function ($join) use ($studentId) {
-            $join->on('exam.id', '=', 'examattempt.exam_id')
-                ->where('examattempt.student_id', '=', $studentId);
-        })
-        ->where('examassignment.student_id', $studentId)
-        ->select('exam.*', 'examassignment.*', 'examattempt.*')
-        ->get();
-    return response()->json($exams);
-});
+Route::middleware('auth:sanctum')->get('/student/{studentId}/exams', [DBController::class, 'getStudentExams']);
 
-Route::middleware('auth:sanctum')->get('/exam/{examId}/results', function (Request $request, $examId) use ($controller) {
-    if ($examId === 'undefined' || !is_numeric($examId)) {
-        Log::error("Invalid examId provided", ['examId' => $examId]);
-        return response()->json(['success' => false, 'message' => 'Invalid exam ID.'], 400);
-    }
+Route::middleware('auth:sanctum')->get('/exam/{examId}/results', [DBController::class, 'getExamResults']);
 
-    Log::info("Fetching results for examId", ['examId' => $examId]);
-    $response = $controller->getItem($request->merge(['filter' => ['exam_id' => $examId]]), 'examattempt');
-    Log::info("Response from getItem", ['response' => $response]);
-    return $response;
-});
 Route::middleware('auth:sanctum')->post('/examassignment', function (Request $request) use ($controller) {
     return $controller->postItem($request, 'examassignment');
-}); // <-- Gesloten haakje toegevoegd hier
+});
 
 Route::middleware(['auth:sanctum'])->get('/user', function (Request $request) {
     return response()->json($request->user());
@@ -181,20 +129,4 @@ Route::middleware('auth:sanctum')->post('/exam/results', [DBController::class, '
 // Save Answer during exam taking
 Route::middleware('auth:sanctum')->post('/exam/save-answer', [DBController::class, 'saveAnswer']);
 
-Route::middleware('auth:sanctum')->get('/examattempt/{examAttemptId}', function ($examAttemptId) {
-    $examAttempt = \App\Models\ExamAttempt::with('studentAnswers')->find($examAttemptId);
-
-    if (!$examAttempt) {
-        return response()->json(['error' => 'Exam attempt not found'], 404);
-    }
-
-    // Calculate total questions and correct answers
-    $totalQuestions = $examAttempt->studentAnswers->count();
-    $correctAnswers = $examAttempt->studentAnswers->where('is_correct', true)->count();
-
-    return response()->json([
-        'score' => $examAttempt->score,
-        'total_questions' => $totalQuestions,
-        'correct_answers' => $correctAnswers,
-    ]);
-});
+Route::middleware('auth:sanctum')->get('/examattempt/{examAttemptId}', [DBController::class, 'getExamAttempt']);

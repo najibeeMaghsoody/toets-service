@@ -473,4 +473,69 @@ class DBController extends Controller
 
         return response()->json(['success' => true, 'progress' => $progress]);
     }
+
+    public function getExamAttempt($examAttemptId)
+    {
+        $examAttempt = ExamAttempt::with('studentAnswers')->find($examAttemptId);
+
+        if (!$examAttempt) {
+            return response()->json(['error' => 'Exam attempt not found'], 404);
+        }
+
+        return response()->json([
+            'score' => $examAttempt->score,
+        ]);
+    }
+
+    public function getExamResults(Request $request, $examId)
+    {
+        if ($examId === 'undefined' || !is_numeric($examId)) {
+            Log::error("Invalid examId provided", ['examId' => $examId]);
+            return response()->json(['success' => false, 'message' => 'Invalid exam ID.'], 400);
+        }
+
+        Log::info("Fetching results for examId", ['examId' => $examId]);
+        $response = $this->getItem($request->merge(['filter' => ['exam_id' => $examId]]), 'examattempt');
+        Log::info("Response from getItem", ['response' => $response]);
+
+        return $response;
+    }
+
+    public function getExamQuestions(Request $request, $examId)
+    {
+        $user = $request->user();
+
+        $exam = Exam::find($examId);
+
+        if (!$exam || $exam->teacher_id !== $user->id) {
+            return response()->json(['error' => 'Unauthorized'], 403);
+        }
+
+        $questions = Question::where('exam_id', $examId)
+            ->with(['answers' => function ($query) {
+                $query->select('id', 'question_id', 'text', 'is_correct');
+            }])
+            ->get();
+
+        return response()->json($questions);
+    }
+
+    public function getExamAttemptQuestions(Request $request, $examAttemptId)
+    {
+        $user = $request->user();
+
+        $examAttempt = ExamAttempt::find($examAttemptId);
+
+        if (!$examAttempt || $examAttempt->student_id !== $user->id) {
+            return response()->json(['error' => 'Unauthorized'], 403);
+        }
+
+        $questions = Question::where('exam_id', $examAttempt->exam_id)
+            ->with(['answers' => function ($query) {
+                $query->select('id', 'question_id', 'text');
+            }])
+            ->get();
+
+        return response()->json($questions);
+    }
 }
