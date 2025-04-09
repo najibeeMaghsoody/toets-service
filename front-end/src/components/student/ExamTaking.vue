@@ -81,36 +81,46 @@ const goToNextQuestion = async () => {
 </script>
 
 <template>
-    <div class="p-6">
-        <div v-if="loading" class="flex justify-center items-center h-screen">
-            <p class="text-lg font-semibold">Loading questions...</p>
-        </div>
-        <div v-else>
-            <h1 class="text-3xl font-bold mb-6">Exam Questions</h1>
-            <div v-if="questions.length > 0" class="mb-6">
-                <p class="text-lg font-semibold">{{ currentQuestionIndex + 1 }}. {{ questions[currentQuestionIndex].text }}</p>
-                <ul class="mt-2 space-y-2">
-                    <li v-for="answer in questions[currentQuestionIndex].answers" :key="answer.id" class="flex items-center">
-                        <label class="flex items-center space-x-2">
-                            <input type="radio" :name="'question-' + questions[currentQuestionIndex].id" :value="answer.id"
-                                v-model="answers[questions[currentQuestionIndex].id]" class="form-radio text-blue-600" />
-                            <span>{{ answer.text }}</span>
-                        </label>
-                    </li>
-                </ul>
+    <div class="flex justify-center items-center h-screen">
+        <div class="w-full max-w-2xl p-6">
+            <div v-if="loading" class="flex justify-center items-center h-screen">
+                <p class="text-lg font-semibold">Loading questions...</p>
             </div>
-            <div class="flex justify-between mt-6">
-                <button @click="goToPreviousQuestion" :disabled="currentQuestionIndex === 0" class="px-4 py-2 bg-gray-600 text-white rounded">
-                    Previous
-                </button>
-                <button @click="goToNextQuestion" :disabled="currentQuestionIndex === questions.length - 1" class="px-4 py-2 bg-gray-600 text-white rounded">
-                    Next
-                </button>
-            </div>
-            <div class="mt-6 text-center">
-                <button @click="submitExam" class="px-4 py-2 bg-blue-600 text-white rounded" v-if="currentQuestionIndex === questions.length - 1">
-                    Submit Exam
-                </button>
+            <div v-else>
+                <div v-if="questions.length > 0" class="mb-6">
+                    <p class="text-3xl font-semibold text-center">{{ currentQuestionIndex + 1 }}. {{
+                        questions[currentQuestionIndex].text }}</p>
+                    <div class="flex items-center justify-center">
+                        <mdui-radio-group v-model="answers[questions[currentQuestionIndex].id]">
+                            <mdui-radio v-for="answer in questions[currentQuestionIndex].answers" :key="answer.id" :value="answer.id">
+                                <span class="ml-1">{{ answer.text }}</span>
+                            </mdui-radio>
+                        </mdui-radio-group>
+                    </div>
+                </div>
+                <div class="flex justify-between mt-6">
+                    <!-- <button @click="goToPreviousQuestion" :disabled="currentQuestionIndex === 0"
+                        class="px-4 py-2 bg-gray-600 text-white rounded">
+                        Previous
+                    </button> -->
+                    <mdui-button variant="tonal" @click="goToPreviousQuestion" :disabled="currentQuestionIndex === 0">
+                        Previous Question
+                    </mdui-button>
+                    <!-- <button v-if="currentQuestionIndex === questions.length - 1" @click="submitExam"
+                        class="px-4 py-2 bg-blue-600 text-white rounded">
+                        Submit Exam
+                    </button> -->
+                    <mdui-button variant="filled" v-if="currentQuestionIndex === questions.length - 1"
+                        @click="submitExam">
+                        Submit Exam
+                    </mdui-button>
+                    <!-- <button v-else @click="goToNextQuestion" class="px-4 py-2 bg-gray-600 text-white rounded">
+                        Next
+                    </button> -->
+                    <mdui-button variant="tonal" v-else @click="goToNextQuestion">
+                        Next Question
+                    </mdui-button>
+                </div>
             </div>
         </div>
     </div>
