@@ -302,6 +302,7 @@ class DBController extends Controller
             ->select(
                 'exam.id',
                 'exam.title',
+                'exam.teacher_id',
                 'examassignment.status',
                 'examassignment.progress',
                 'examassignment.start_time',

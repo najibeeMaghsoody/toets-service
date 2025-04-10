@@ -14,7 +14,15 @@ const loading = ref(true);
 onMounted(async () => {
     const examId = route.params.id;
     await studentStore.fetchExams();
-    exam.value = studentStore.exams.find(e => e.id === parseInt(examId));
+
+    const allExams = [
+        ...(studentStore.exams.to_do || []),
+        ...(studentStore.exams.finished || []),
+        ...(studentStore.exams.in_progress || []),
+        ...(studentStore.exams.planned || []),
+    ];
+
+    exam.value = allExams.find(e => e.id === parseInt(examId));
 
     if (exam.value) {
         try {
@@ -75,8 +83,8 @@ const startExam = async () => {
                     </p>
                 </div>
                 <div class="mt-6 flex justify-center gap-4">
-                    <button @click="startExam" v-if="exam.status === 'To Do'">Start Exam</button>
-                    <button @click="startExam" v-else-if="exam.status === 'In Progress'">Continue Exam</button>
+                    <mdui-button @click="startExam" v-if="exam.status === 'To Do'">Start Exam</mdui-button>
+                    <mdui-button @click="startExam" v-else-if="exam.status === 'In Progress'">Continue Exam</mdui-button>
                 </div>
             </div>
         </div>
