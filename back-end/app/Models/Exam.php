@@ -18,4 +18,9 @@ class Exam extends Model
     {
         return $this->hasMany(Question::class);
     }
+
+    public function sections()
+    {
+        return $this->hasMany(Section::class, 'exam_id')->orderBy('id');
+    }
 }

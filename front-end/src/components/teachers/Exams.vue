@@ -48,6 +48,9 @@ export default {
             },
             assignErrorMessage: '', // For group assignment errors
             assignStudentErrorMessage: '', // For student assignment errors
+            sections: [], // Add sections to the data
+            newSectionTitle: '', // For creating a new section
+            newSectionStartsOnNewPage: false, // For specifying if the section starts on a new page
         };
     },
     computed: {
@@ -107,9 +110,9 @@ export default {
             this.showEditExamModal = true;
             this.loadingQuestions = true;
             try {
-                const questions = await this.fetchExamQuestions(exam.id);
-                // Sort questions by order_index
-                this.editingExamQuestions = questions.sort((a, b) => a.order_index - b.order_index);
+                const response = await this.fetchExamQuestions(exam.id);
+                this.sections = response.sections; // Load sections
+                this.editingExamQuestions = response.questions.sort((a, b) => a.order_index - b.order_index);
                 for (const question of this.editingExamQuestions) {
                     question.answers = await this.fetchQuestionAnswers(question.id);
                 }
@@ -131,9 +134,18 @@ export default {
                 for (const [index, question] of this.editingExamQuestions.entries()) {
                     question.order_index = index; // Ensure order_index is updated before saving
                     if (question.id) {
-                        await this.updateQuestion(question.id, { text: question.text, order_index: question.order_index });
+                        await this.updateQuestion(question.id, {
+                            text: question.text,
+                            order_index: question.order_index,
+                            section_id: question.section_id, // Save section_id
+                        });
                     } else {
-                        const newQuestion = await this.createQuestion({ exam_id: this.editingExamId, text: question.text, order_index: question.order_index });
+                        const newQuestion = await this.createQuestion({
+                            exam_id: this.editingExamId,
+                            text: question.text,
+                            order_index: question.order_index,
+                            section_id: question.section_id, // Save section_id
+                        });
                         question.id = newQuestion.id;
                     }
                     for (const [answerIndex, answer] of question.answers.entries()) {
@@ -147,6 +159,35 @@ export default {
                 this.closeEditExamModal();
             } catch (error) {
                 console.error('Error saving exam:', error);
+            }
+        },
+        async createSection() {
+            if (!this.newSectionTitle.trim()) {
+                alert('Section title is required.');
+                return;
+            }
+
+            try {
+                const response = await axios.post(
+                    `${import.meta.env.VITE_API_URL}/api/section`,
+                    {
+                        exam_id: this.editingExamId,
+                        title: this.newSectionTitle,
+                        starts_on_new_page: this.newSectionStartsOnNewPage ? 1 : 0, // Ensure boolean is converted to 1/0
+                    },
+                    {
+                        headers: {
+                            Authorization: `Bearer ${this.token}`,
+                        },
+                    }
+                );
+
+                this.sections.push(response.data); // Add the new section to the list
+                this.newSectionTitle = ''; // Reset the input field
+                this.newSectionStartsOnNewPage = false; // Reset the checkbox
+            } catch (error) {
+                console.error('Error creating section:', error);
+                alert('Failed to create section. Please try again.');
             }
         },
         confirmDeleteExam(examId) {
@@ -168,7 +209,8 @@ export default {
             this.editingExamQuestions.push({
                 id: null,
                 text: '',
-                answers: [{ id: null, text: '', is_correct: false }]
+                answers: [{ id: null, text: '', is_correct: false }],
+                section_id: null, // Add section_id to new questions
             });
         },
         addAnswer(questionIndex) {
@@ -432,18 +474,46 @@ export default {
         </div>
 
         <!-- Edit Exam Modal -->
-        <mdui-dialog :open="showEditExamModal" @close="closeEditExamModal" class="m-4">
+        <mdui-dialog :open="showEditExamModal" @close="closeEditExamModal" class="m-4 " :fullscreen="true">
             <div class="mdui-dialog-title">Edit Exam</div>
             <div class="mdui-dialog-content">
             <mdui-text-field label="Title" v-model="editingExamName" class="mb-4" />
+            <h4 class="mb-2">Sections</h4>
+            <ul>
+                <li v-for="section in sections" :key="section.id" class="mb-2">
+                    <strong>{{ section.title }}</strong>
+                    <span>({{ section.starts_on_new_page ? 'Starts on new page' : 'Does not start on new page' }})</span>
+                </li>
+            </ul>
+            <div class="mb-4">
+                <mdui-text-field label="New Section Title" v-model="newSectionTitle" class="mb-2" />
+                <mdui-checkbox
+                    v-model="newSectionStartsOnNewPage"
+                    label="Starts on new page"
+                ></mdui-checkbox>
+                <mdui-button @click="createSection" class="mt-2">Add Section</mdui-button>
+            </div>
             <h4 class="mb-2">Questions</h4>
             <Spinner v-if="loadingQuestions" />
             <ul v-else>
-                <li v-for="(question, qIndex) in editingExamQuestions" :key="question.id" class="mb-4">
+                <li v-for="(question, qIndex) in editingExamQuestions" :key="question.id" class="mb-4 border border-gray-300 p-4 rounded-lg">
                 <div class="flex items-center mb-2">
                     <mdui-button-icon icon="arrow_upward" @click="moveQuestionUp(qIndex)" />
                     <mdui-button-icon icon="arrow_downward" @click="moveQuestionDown(qIndex)" />
                     <h5 class="ml-2">Question {{ qIndex + 1 }}</h5>
+                </div>
+                <div class="mb-2">
+                    <label for="section-select" class="block mb-2">Select Section</label>
+                    <select
+                        id="section-select"
+                        v-model="question.section_id"
+                        class="mdui-select"
+                    >
+                        <option value="" disabled>Select a section</option>
+                        <option v-for="section in sections" :key="section.id" :value="section.id">
+                            {{ section.title }} (Starts on new page: {{ section.starts_on_new_page ? 'Yes' : 'No' }})
+                        </option>
+                    </select>
                 </div>
                 <mdui-text-field label="Question" v-model="question.text" class="mb-2" />
                 <ul>
@@ -464,7 +534,7 @@ export default {
             <mdui-button @click="addQuestion">Add Question</mdui-button>
             </div>
             <hr class="border-gray-300 my-4" />
-            <mdui-dialog-actions class="mt-4">
+            <mdui-dialog-actions class="mt-4 fixed-bottom fixed-actions">
             <mdui-button @click="closeEditExamModal" class="mr-2">Cancel</mdui-button>
             <mdui-button @click="saveExam">Save</mdui-button>
             </mdui-dialog-actions>
@@ -613,5 +683,17 @@ export default {
 
 .mdui-card .absolute {
     position: absolute;
+}
+.fixed-actions {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    background-color: #0000004d; /* Match the modal background */
+    padding: 16px;
+    box-shadow: 0 -2px 4px rgba(0, 0, 0, 0.247); /* Optional shadow for separation */
+    display: flex;
+    justify-content: flex-start; /* Align buttons to the right */
+    z-index: 10; /* Ensure it stays above other content */
 }
 </style>

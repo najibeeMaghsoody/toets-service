@@ -14,6 +14,7 @@ use App\Models\Question;
 use App\Models\AnswerOption;
 use App\Models\ExamAssignment;
 use App\Models\ExamAttempt;
+use App\Models\Section; // Add this line
 
 class DBController extends Controller
 {
@@ -26,7 +27,7 @@ class DBController extends Controller
         'examassignment',
         'examattempt',
         'studentanswer',
-
+        'section', // Add this line
     ];
 
     public function getItems()
@@ -510,10 +511,19 @@ class DBController extends Controller
         $questions = Question::where('exam_id', $examId)
             ->with(['answers' => function ($query) {
                 $query->select('id', 'question_id', 'text', 'is_correct');
+            }, 'section' => function ($query) {
+                $query->select('id', 'exam_id', 'title', 'starts_on_new_page');
             }])
             ->get();
 
-        return response()->json($questions);
+        $sections = Section::where('exam_id', $examId)
+            ->select('id', 'exam_id', 'title', 'starts_on_new_page')
+            ->get();
+
+        return response()->json([
+            'questions' => $questions,
+            'sections' => $sections,
+        ]);
     }
 
     public function getExamAttemptQuestions(Request $request, $examAttemptId)
