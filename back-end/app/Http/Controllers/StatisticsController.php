@@ -21,8 +21,8 @@ class StatisticsController extends Controller
     {
         $examCount = Exam::count();
         $examsDoneCount = ExamAttempt::whereNotNull('completed_at')->count();
-        $examsFailedCount = ExamAttempt::where('score', '<', 55)->count();
-        $examsPassedCount = ExamAttempt::where('score', '>=', 55)->count();
+        $examsFailedCount = ExamAttempt::where('score', '<', 5.5)->count();
+        $examsPassedCount = ExamAttempt::where('score', '>=', 5.5)->count();
 
         $incorrectAnswers = StudentAnswer::where('is_correct', false)->count();
 

@@ -42,7 +42,10 @@ export const useStudentStore = defineStore("studentStore", {
                         },
                     }
                 );
-                return response.data;
+                return {
+                    questions: response.data.questions,
+                    end_time: response.data.end_time,
+                };
             } catch (error) {
                 console.error("Error fetching exam attempt questions:", error);
                 throw error;

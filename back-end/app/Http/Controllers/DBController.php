@@ -15,11 +15,13 @@ use App\Models\AnswerOption;
 use App\Models\ExamAssignment;
 use App\Models\ExamAttempt;
 use App\Models\Section; // Add this line
+use App\Models\StudentAnswer;
 
 class DBController extends Controller
 {
     private $items = [
         'users',
+        'exams',
         'exam',
         'questions',
         'answeroption',
@@ -43,6 +45,8 @@ class DBController extends Controller
             $userId = $request->user()->id;
             Log::info("Fetching exams for teacher", ['teacher_id' => $userId]);
             $query = Exam::where('teacher_id', $userId);
+        } elseif ($item === 'exams') {
+            $query = DB::table('exam');
         } elseif ($item === 'examattempt') {
             Log::info("Fetching exam attempts with student relationship");
             $query = ExamAttempt::with('student');
@@ -287,17 +291,38 @@ class DBController extends Controller
 
     public function getStudentExams($studentId)
     {
+        $this->updateExamStatuses($studentId);
+
         $exams = DB::table('examassignment')
             ->join('exam', 'examassignment.exam_id', '=', 'exam.id')
-            ->leftJoin('examattempt', function ($join) use ($studentId) {
-                $join->on('exam.id', '=', 'examattempt.exam_id')
-                    ->where('examattempt.student_id', '=', $studentId);
+            ->leftJoin('examattempt', function ($join) {
+                $join->on('examassignment.exam_id', '=', 'examattempt.exam_id')
+                    ->on('examassignment.student_id', '=', 'examattempt.student_id');
             })
             ->where('examassignment.student_id', $studentId)
-            ->select('exam.*', 'examassignment.*', 'examattempt.*')
-            ->get();
+            ->select(
+                'exam.id',
+                'exam.title',
+                'exam.teacher_id',
+                'examassignment.status',
+                'examassignment.progress',
+                'examassignment.start_time',
+                'examassignment.end_time',
+                'examattempt.score',
+                'examattempt.completed_at'
+            )
+            ->get()
+            ->unique(function ($exam) {
+                return $exam->id . '-' . $exam->status;
+            })
+            ->groupBy('status');
 
-        return response()->json($exams);
+        return response()->json([
+            'to_do' => $exams->get('To Do') ? $exams->get('To Do')->sortByDesc('start_time')->values() : [],
+            'finished' => $exams->get('Finished') ? $exams->get('Finished')->sortByDesc('completed_at')->values() : [],
+            'in_progress' => $exams->get('In Progress') ? $exams->get('In Progress')->sortByDesc('start_time')->values() : [],
+            'planned' => $exams->get('Planned') ? $exams->get('Planned')->sortByDesc('start_time')->values() : [],
+        ]);
     }
 
     public function startExam(Request $request)
@@ -542,6 +567,33 @@ class DBController extends Controller
             }])
             ->get();
 
-        return response()->json($questions);
+        $examAssignment = ExamAssignment::where('exam_id', $examAttempt->exam_id)
+            ->where('student_id', $examAttempt->student_id)
+            ->first();
+
+        return response()->json([
+            'questions' => $questions,
+            'end_time' => $examAssignment->end_time,
+        ]);
+    }
+
+    public function updateExamStatuses($studentId) {
+        $currentTime = now();
+
+        DB::table('examassignment')
+            ->where('student_id', $studentId)
+            ->where('start_time', '>', $currentTime)
+            ->update(['status' => 'Planned']);
+
+        DB::table('examassignment')
+            ->where('student_id', $studentId)
+            ->where('start_time', '<=', $currentTime)
+            ->where('end_time', '>=', $currentTime)
+            ->update(['status' => 'To Do']);
+
+        DB::table('examassignment')
+            ->where('student_id', $studentId)
+            ->where('end_time', '<', $currentTime)
+            ->update(['status' => 'Finished']);
     }
 }

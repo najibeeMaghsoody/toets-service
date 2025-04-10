@@ -14,6 +14,8 @@ use App\Models\AnswerOption;
 use Illuminate\Support\Facades\Validator;
 use App\Http\Controllers\StatisticsController;
 
+date_default_timezone_set('Europe/Amsterdam');
+
 $controller = new DBController();
 $item = $controller->getItems();
 
