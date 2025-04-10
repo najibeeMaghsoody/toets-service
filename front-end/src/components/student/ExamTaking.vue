@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted } from 'vue';
+import { ref, onMounted, onUnmounted, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useStudentStore } from '@/stores/studentStore';
 import { format } from 'date-fns';
@@ -12,6 +12,7 @@ const answers = ref({});
 const currentQuestionIndex = ref(0);
 const loading = ref(true);
 const endTime = ref(null);
+const intervalId = ref(null);
 
 const formatDateTime = (dateTime) => {
     if (!dateTime || isNaN(new Date(dateTime).getTime())) {
@@ -33,10 +34,24 @@ onMounted(async () => {
         const { questions: fetchedQuestions, end_time } = await studentStore.fetchExamQuestions(examAttemptId);
         questions.value = fetchedQuestions;
         endTime.value = end_time;
+
+        intervalId.value = setInterval(() => {
+            if (new Date() > new Date(endTime.value)) {
+                clearInterval(intervalId.value);
+                alert('Ring Ring motherfucker! Yo time is up!');
+                router.push('/');
+            }
+        }, 1000);
     } catch (error) {
         console.error('Error fetching questions or progress:', error);
     } finally {
         loading.value = false;
+    }
+});
+
+onUnmounted(() => {
+    if (intervalId.value) {
+        clearInterval(intervalId.value);
     }
 });
 
