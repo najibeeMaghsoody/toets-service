@@ -311,13 +311,16 @@ class DBController extends Controller
                 'examattempt.completed_at'
             )
             ->get()
+            ->unique(function ($exam) {
+                return $exam->id . '-' . $exam->status;
+            })
             ->groupBy('status');
 
         return response()->json([
-            'to_do' => $exams->get('To Do') ? $exams->get('To Do')->sortByDesc('start_time')->take(2)->values() : [],
-            'finished' => $exams->get('Finished') ? $exams->get('Finished')->sortByDesc('completed_at')->take(2)->values() : [],
-            'in_progress' => $exams->get('In Progress') ? $exams->get('In Progress')->sortByDesc('start_time')->take(2)->values() : [],
-            'planned' => $exams->get('Planned') ? $exams->get('Planned')->sortByDesc('start_time')->take(2)->values() : [],
+            'to_do' => $exams->get('To Do') ? $exams->get('To Do')->sortByDesc('start_time')->values() : [],
+            'finished' => $exams->get('Finished') ? $exams->get('Finished')->sortByDesc('completed_at')->values() : [],
+            'in_progress' => $exams->get('In Progress') ? $exams->get('In Progress')->sortByDesc('start_time')->values() : [],
+            'planned' => $exams->get('Planned') ? $exams->get('Planned')->sortByDesc('start_time')->values() : [],
         ]);
     }
 

@@ -13,10 +13,28 @@ const plannedExams = ref([]);
 onMounted(async () => {
     try {
         await studentStore.fetchExams();
-        toDoExams.value = studentStore.exams.to_do || [];
-        finishedExams.value = studentStore.exams.finished || [];
-        inProgressExams.value = studentStore.exams.in_progress || [];
-        plannedExams.value = studentStore.exams.planned || [];
+
+        const uniqueExams = new Map();
+        const allExams = [
+            ...(studentStore.exams.to_do || []),
+            ...(studentStore.exams.finished || []),
+            ...(studentStore.exams.in_progress || []),
+            ...(studentStore.exams.planned || []),
+        ];
+
+        allExams.forEach(exam => {
+            const key = `${exam.id}-${exam.status}`;
+            if (!uniqueExams.has(key)) {
+                uniqueExams.set(key, exam);
+            }
+        });
+
+        const filteredExams = Array.from(uniqueExams.values());
+
+        toDoExams.value = filteredExams.filter(e => e.status === 'To Do');
+        finishedExams.value = filteredExams.filter(e => e.status === 'Finished');
+        inProgressExams.value = filteredExams.filter(e => e.status === 'In Progress');
+        plannedExams.value = filteredExams.filter(e => e.status === 'Planned');
     } catch (error) {
         console.error('Error fetching exams:', error);
     } finally {
