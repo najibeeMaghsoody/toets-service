@@ -288,15 +288,30 @@ class DBController extends Controller
     {
         $exams = DB::table('examassignment')
             ->join('exam', 'examassignment.exam_id', '=', 'exam.id')
-            ->leftJoin('examattempt', function ($join) use ($studentId) {
-                $join->on('exam.id', '=', 'examattempt.exam_id')
-                    ->where('examattempt.student_id', '=', $studentId);
+            ->leftJoin('examattempt', function ($join) {
+                $join->on('examassignment.exam_id', '=', 'examattempt.exam_id')
+                    ->on('examassignment.student_id', '=', 'examattempt.student_id');
             })
             ->where('examassignment.student_id', $studentId)
-            ->select('exam.*', 'examassignment.*', 'examattempt.*')
-            ->get();
+            ->select(
+                'exam.id',
+                'exam.title',
+                'examassignment.status',
+                'examassignment.progress',
+                'examassignment.start_time',
+                'examassignment.end_time',
+                'examattempt.score',
+                'examattempt.completed_at'
+            )
+            ->get()
+            ->groupBy('status');
 
-        return response()->json($exams);
+        return response()->json([
+            'to_do' => $exams->get('To Do') ? $exams->get('To Do')->sortByDesc('start_time')->take(2)->values() : [],
+            'finished' => $exams->get('Finished') ? $exams->get('Finished')->sortByDesc('completed_at')->take(2)->values() : [],
+            'in_progress' => $exams->get('In Progress') ? $exams->get('In Progress')->sortByDesc('start_time')->take(2)->values() : [],
+            'planned' => $exams->get('Planned') ? $exams->get('Planned')->sortByDesc('start_time')->take(2)->values() : [],
+        ]);
     }
 
     public function startExam(Request $request)

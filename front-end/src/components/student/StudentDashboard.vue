@@ -1,13 +1,34 @@
 <script setup>
-import { ref, onMounted } from 'vue';
+import { ref, onMounted, computed } from 'vue';
 import { useStudentStore } from '@/stores/studentStore';
 
 const studentStore = useStudentStore();
+
 const loading = ref(true);
+const toDoExams = ref([]);
+const finishedExams = ref([]);
+const inProgressExams = ref([]);
 
 onMounted(async () => {
-    await studentStore.fetchExams();
-    loading.value = false;
+    try {
+        await studentStore.fetchExams();
+        toDoExams.value = studentStore.exams.to_do || [];
+        finishedExams.value = studentStore.exams.finished || [];
+        inProgressExams.value = studentStore.exams.in_progress || [];
+    } catch (error) {
+        console.error('Error fetching exams:', error);
+    } finally {
+        loading.value = false;
+    }
+});
+
+const allExams = computed(() => {
+    return [
+        ...(studentStore.exams.to_do || []),
+        ...(studentStore.exams.finished || []),
+        ...(studentStore.exams.in_progress || []),
+        ...(studentStore.exams.planned || []),
+    ];
 });
 
 const sortColumn = ref('');
@@ -39,20 +60,22 @@ const sortTable = (column) => {
         <!-- Tests to be done -->
         <div variant="outlined" class="p-4 shadow-md bg-[--md-sys-color-surface-container] rounded-xl">
             <h2 class="text-xl font-bold mb-2">Tests to be done</h2>
-            <div v-if="studentStore.exams.some(exam => exam.status === 'To do')">
-                <div v-for="test in studentStore.exams.filter(exam => exam.status === 'To do')" :key="test.id"
+            <div v-if="toDoExams.length">
+                <div v-for="test in toDoExams" :key="test.id"
                     class="p-4 pt-8 pb-8 mb-4 shadow-md bg-[--md-sys-color-surface-container-highest] rounded-xl flex justify-between items-center">
                     <p class="text-lg">{{ test.title }}</p>
                     <p class="text-base font-bold">Due: {{ test.start_time }}</p>
                 </div>
             </div>
-            <div v-else-if="loading" class="p-4 pt-8 pb-8 mb-4 shadow-md bg-[--md-sys-color-surface-container-highest] rounded-xl">
+            <div v-else-if="loading"
+                class="p-4 pt-8 pb-8 mb-4 shadow-md bg-[--md-sys-color-surface-container-highest] rounded-xl">
                 <div class="animate-pulse">
                     <p class="text-lg mb-2 bg-slate-700 h-6 w-1/2 rounded"></p>
                     <div class="bg-slate-700 h-4 w-full rounded"></div>
                 </div>
             </div>
-            <div v-else class="p-4 pt-8 pb-8 mb-4 shadow-md bg-[--md-sys-color-surface-container-highest] rounded-xl flex justify-center items-center">
+            <div v-else
+                class="p-4 pt-8 pb-8 mb-4 shadow-md bg-[--md-sys-color-surface-container-highest] rounded-xl flex justify-center items-center">
                 <p class="text-lg font-bold">No tests have been found</p>
             </div>
         </div>
@@ -60,20 +83,22 @@ const sortTable = (column) => {
         <!-- Scores Received -->
         <div variant="outlined" class="p-4 shadow-md bg-[--md-sys-color-surface-container] rounded-xl">
             <h2 class="text-xl font-bold mb-2">Scores received</h2>
-            <div v-if="studentStore.exams.some(exam => exam.status === 'Finished')">
-                <div v-for="test in studentStore.exams.filter(exam => exam.status === 'Finished')" :key="test.id"
+            <div v-if="finishedExams.length">
+                <div v-for="test in finishedExams" :key="test.id"
                     class="p-4 pt-8 pb-8 mb-4 shadow-md bg-[--md-sys-color-surface-container-highest] rounded-xl flex justify-between items-center">
                     <p class="text-lg">{{ test.title }}</p>
                     <p class="text-base font-bold">Score: {{ test.score }}</p>
                 </div>
             </div>
-            <div v-else-if="loading" class="p-4 pt-8 pb-8 mb-4 shadow-md bg-[--md-sys-color-surface-container-highest] rounded-xl">
+            <div v-else-if="loading"
+                class="p-4 pt-8 pb-8 mb-4 shadow-md bg-[--md-sys-color-surface-container-highest] rounded-xl">
                 <div class="animate-pulse">
                     <p class="text-lg mb-2 bg-slate-700 h-6 w-1/2 rounded"></p>
                     <div class="bg-slate-700 h-4 w-full rounded"></div>
                 </div>
             </div>
-            <div v-else class="p-4 pt-8 pb-8 mb-4 shadow-md bg-[--md-sys-color-surface-container-highest] rounded-xl flex justify-center items-center">
+            <div v-else
+                class="p-4 pt-8 pb-8 mb-4 shadow-md bg-[--md-sys-color-surface-container-highest] rounded-xl flex justify-center items-center">
                 <p class="text-lg font-bold">No tests have been found</p>
             </div>
         </div>
@@ -81,20 +106,22 @@ const sortTable = (column) => {
         <!-- Tests in progress -->
         <div variant="outlined" class="p-4 shadow-md bg-[--md-sys-color-surface-container] rounded-xl">
             <h2 class="text-xl font-bold mb-2">Test in progress</h2>
-            <div v-if="studentStore.exams.some(exam => exam.status === 'In Progress')">
-                <div v-for="test in studentStore.exams.filter(exam => exam.status === 'In Progress')" :key="test.id"
+            <div v-if="inProgressExams.length">
+                <div v-for="test in inProgressExams" :key="test.id"
                     class="p-4 pt-8 pb-8 mb-4 shadow-md bg-[--md-sys-color-surface-container-highest] rounded-xl">
                     <p class="text-lg mb-2">{{ test.title }}</p>
                     <md-linear-progress four-color :value="test.progress / 100"></md-linear-progress>
                 </div>
             </div>
-            <div v-else-if="loading" class="p-4 pt-8 pb-8 mb-4 shadow-md bg-[--md-sys-color-surface-container-highest] rounded-xl">
+            <div v-else-if="loading"
+                class="p-4 pt-8 pb-8 mb-4 shadow-md bg-[--md-sys-color-surface-container-highest] rounded-xl">
                 <div class="animate-pulse">
                     <p class="text-lg mb-2 bg-slate-700 h-6 w-1/2 rounded"></p>
                     <div class="bg-slate-700 h-4 w-full rounded"></div>
                 </div>
             </div>
-            <div v-else class="p-4 pt-8 pb-8 mb-4 shadow-md bg-[--md-sys-color-surface-container-highest] rounded-xl flex justify-center items-center">
+            <div v-else
+                class="p-4 pt-8 pb-8 mb-4 shadow-md bg-[--md-sys-color-surface-container-highest] rounded-xl flex justify-center items-center">
                 <p class="text-lg font-bold">No tests have been found</p>
             </div>
         </div>
@@ -120,15 +147,15 @@ const sortTable = (column) => {
                     </tr>
                 </thead>
                 <tbody class="divide-y">
-                    <tr v-for="test in studentStore.exams" :key="test.id">
+                    <tr v-for="test in allExams" :key="test.id">
                         <td class="px-6 py-4 whitespace-nowrap">
                             <a :href="`/student/exam/${test.id}`" class="hover:underline">{{ test.title }}</a>
                         </td>
                         <td class="px-6 py-4 whitespace-nowrap">{{ test.status }}</td>
                         <td class="px-6 py-4 whitespace-nowrap">
-                            <span v-if="test.status === 'To do'">Due: {{ test.start_time }}</span>
+                            <span v-if="test.status === 'To Do'">Due: {{ test.start_time }}</span>
                             <span v-if="test.status === 'Finished'">Score: {{ test.score }}</span>
-                            <span v-if="test.status === 'In progress'">Progress: {{ test.progress }}%</span>
+                            <span v-if="test.status === 'In Progress'">Progress: {{ test.progress }}%</span>
                             <span v-if="test.status === 'Planned'">Planned</span>
                         </td>
                     </tr>
