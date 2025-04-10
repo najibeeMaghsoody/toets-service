@@ -19,6 +19,7 @@ class DBController extends Controller
 {
     private $items = [
         'users',
+        'exams',
         'exam',
         'questions',
         'answeroption',
@@ -42,6 +43,8 @@ class DBController extends Controller
             $userId = $request->user()->id;
             Log::info("Fetching exams for teacher", ['teacher_id' => $userId]);
             $query = Exam::where('teacher_id', $userId);
+        } elseif ($item === 'exams') {
+            $query = DB::table('exam');
         } elseif ($item === 'examattempt') {
             Log::info("Fetching exam attempts with student relationship");
             $query = ExamAttempt::with('student');

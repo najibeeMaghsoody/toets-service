@@ -7,6 +7,7 @@ export const useAdminStore = defineStore("apiStore", {
         teachers: [],
         students: [],
         statistics: [],	
+        exams: [],
         permissionDenied: false,
     }),
     getters: {
@@ -163,5 +164,21 @@ export const useAdminStore = defineStore("apiStore", {
                 console.error("Error fetching statistics:", error);
             }
         },
+        async fetchExamsApi() {
+            try {
+                const response = await axios.get(
+                    import.meta.env.VITE_API_URL + "/api/exams",
+                    {
+                        headers: {
+                            Authorization: `Bearer ${this.token}`,
+                        },
+                    }
+                );
+                this.exams = response.data.rows;
+            } catch (error) {
+                this.permissionDenied = true;
+                console.error("Error fetching exams:", error);
+            }
+        }
     },
 });

@@ -128,8 +128,8 @@ export default {
         :open="isDeleteTeacherdialogOpen">
         <form @submit.prevent="deleteTeacher">
 
-            <mdui-button slot="action" @click="closeDeleteTeacherDialog" class="mt-5 mr-5">Close</mdui-button>
-            <mdui-button slot="action" type="submit" class="mt-5 ml-10">Submit</mdui-button>
+            <mdui-button slot="action" @click="closeDeleteTeacherDialog" class="mt-5 mr-5">No</mdui-button>
+            <mdui-button slot="action" type="submit" class="mt-5 ml-10">Yes</mdui-button>
         </form>
     </mdui-dialog>
     <mdui-dialog class="edit-teachers-dialog" headline="Edit Teacher" close-on-overlay-click
