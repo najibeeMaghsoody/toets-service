@@ -173,7 +173,7 @@ export default {
                     {
                         exam_id: this.editingExamId,
                         title: this.newSectionTitle,
-                        starts_on_new_page: this.newSectionStartsOnNewPage ? 1 : 0, // Ensure boolean is converted to 1/0
+                        starts_on_new_page: this.newSectionStartsOnNewPage,
                     },
                     {
                         headers: {
@@ -188,6 +188,28 @@ export default {
             } catch (error) {
                 console.error('Error creating section:', error);
                 alert('Failed to create section. Please try again.');
+            }
+        },
+        async deleteSection(sectionId) {
+            if (!confirm('Are you sure you want to delete this section?')) {
+                return;
+            }
+
+            try {
+                await axios.delete(
+                    `${import.meta.env.VITE_API_URL}/api/section/${sectionId}`,
+                    {
+                        headers: {
+                            Authorization: `Bearer ${this.token}`,
+                        },
+                    }
+                );
+
+                this.sections = this.sections.filter(section => section.id !== sectionId);
+                alert('Section deleted successfully.');
+            } catch (error) {
+                console.error('Error deleting section:', error);
+                alert('Failed to delete section. Please try again.');
             }
         },
         confirmDeleteExam(examId) {
@@ -483,14 +505,19 @@ export default {
                 <li v-for="section in sections" :key="section.id" class="mb-2">
                     <strong>{{ section.title }}</strong>
                     <span>({{ section.starts_on_new_page ? 'Starts on new page' : 'Does not start on new page' }})</span>
+                    <mdui-button-icon
+                        icon="delete"
+                        @click="deleteSection(section.id)"
+                        class="text-red-500"
+                    />
                 </li>
             </ul>
             <div class="mb-4">
                 <mdui-text-field label="New Section Title" v-model="newSectionTitle" class="mb-2" />
                 <mdui-checkbox
-                    v-model="newSectionStartsOnNewPage"
+                    @change="newSectionStartsOnNewPage = $event.target.checked"
                     label="Starts on new page"
-                ></mdui-checkbox>
+                > New page </mdui-checkbox>
                 <mdui-button @click="createSection" class="mt-2">Add Section</mdui-button>
             </div>
             <h4 class="mb-2">Questions</h4>

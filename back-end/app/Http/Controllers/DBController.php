@@ -230,11 +230,15 @@ class DBController extends Controller
             if (!$user) {
                 return response()->json(['success' => false, 'message' => 'Unauthorized'], 403);
             }
+
+            // Ensure the user has permissions if required (e.g., for specific items)
             switch ($item) {
                 case 'users':
                     if ($user->permissions !== 'admin') {
                         return response()->json(['success' => false, 'message' => 'Unauthorized'], 403);
                     }
+                    break;
+                // Add additional permission checks if needed
             }
 
             DB::table($item)->where('id', $id)->delete();
