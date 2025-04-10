@@ -179,6 +179,50 @@ export const useAdminStore = defineStore("apiStore", {
                 this.permissionDenied = true;
                 console.error("Error fetching exams:", error);
             }
+        },
+        async downloadResultsApi(examId, fromDate, toDate) {
+            try {
+                const response = await axios.get(
+                    import.meta.env.VITE_API_URL + `/api/exam/${examId}/results`,
+                    {
+                        headers: {
+                            Authorization: `Bearer ${this.token}`,
+                            'Content-Type': 'application/json',
+                        },
+                        params: {
+                            fromDate: fromDate,
+                            toDate: toDate,
+                        },
+                    }
+                );
+        
+                const results = response.data; // Assuming this is your array of objects
+        
+                if (!Array.isArray(results) || results.length === 0) {
+                    console.warn("No results found");
+                    return;
+                }
+        
+                // Generate CSV
+                const headers = Object.keys(results[0]).join(';') + '\n';
+                const rows = results
+                    .map(result => Object.values(result).join(';'))
+                    .join('\n');
+                const csvContent = headers + rows;
+        
+                // Download CSV
+                const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.setAttribute('download', `results_${examId}.csv`);
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+            } catch (error) {
+                this.permissionDenied = true;
+                console.error("Error downloading results:", error);
+            }
         }
     },
 });

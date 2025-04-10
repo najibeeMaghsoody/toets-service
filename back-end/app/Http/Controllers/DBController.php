@@ -520,11 +520,29 @@ class DBController extends Controller
             return response()->json(['success' => false, 'message' => 'Invalid exam ID.'], 400);
         }
 
-        Log::info("Fetching results for examId", ['examId' => $examId]);
-        $response = $this->getItem($request->merge(['filter' => ['exam_id' => $examId]]), 'examattempt');
-        Log::info("Response from getItem", ['response' => $response]);
+        $fromDate = $request->query('fromDate');
+        $toDate = $request->query('toDate');
 
-        return $response;
+        if ($toDate && $fromDate) {
+            $result = DB::table('examattempt')
+                ->join('examassignment', 'examattempt.exam_id', '=', 'examassignment.exam_id')
+                ->join('users', 'examattempt.student_id', '=', 'users.id') // Join users instead
+                ->where('examassignment.exam_id', $examId)
+                ->whereBetween('examattempt.completed_at', [$fromDate, $toDate])
+                ->select(
+                    'examattempt.id',
+                    'users.name as student_name', // Show student name
+                    'examattempt.exam_id',
+                    'examattempt.score',
+                    'examattempt.is_retake'
+                )
+                ->get();
+
+        } else {
+            $result = $this->getItem($request->merge(['filter' => ['exam_id' => $examId]]), 'examattempt');
+        }
+
+        return $result;
     }
 
     public function getExamQuestions(Request $request, $examId)

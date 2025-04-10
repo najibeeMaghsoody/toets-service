@@ -5,6 +5,7 @@ import { mapActions, mapState } from 'pinia';
 import router from '@/router';
 import Cookies from 'js-cookie';
 import { useAdminStore } from '@/stores/adminStore.js';
+import { useDialogStore } from '@/stores/dialogStore.js';
 
 Chart.register(...registerables);
 
@@ -28,11 +29,15 @@ export default {
                 responsive: true,
                 maintainAspectRatio: false
             },
+            fromDate: null,
+            toDate: null,
+            examId: null,
             isLoaded: false,
         };
     },
     computed: {
         ...mapState(useAdminStore, ['statistics', 'exams', 'permissionDenied']),
+        ...mapState(useDialogStore, ['isDownloadResultsdialogOpen'])
     },
 
     mounted() {
@@ -40,7 +45,8 @@ export default {
         this.fetchExams();
     },
     methods: {
-        ...mapActions(useAdminStore, ['fetchStatisticsApi', 'fetchExamsApi']),
+        ...mapActions(useAdminStore, ['fetchStatisticsApi', 'fetchExamsApi', 'downloadResultsApi']),
+        ...mapActions(useDialogStore, ['openDownloadResultsDialog', 'closeDownloadResultsDialog']),
         async fetchStatistics() {
             try {
                 await this.fetchStatisticsApi();
@@ -52,18 +58,32 @@ export default {
         },
         async fetchExams() {
             try {
-                const response = await this.fetchExamsApi();
-                this.exams = response.data;
+                await this.fetchExamsApi();
             } catch (error) {
                 console.error('Error fetching exams:', error);
             }
         },
         updateChartData(stats) {
-            console.log('Statistics:', stats);
             this.chartData.datasets[0].data = [
                 stats.exams_failed_count || 0,
                 stats.exams_passed_count || 0
             ];
+        },
+        downloadResultsClick(examId) {
+            this.examId = examId;
+            this.openDownloadResultsDialog();
+        },
+        downloadResults() {
+            this.downloadResultsApi(this.examId, this.fromDate, this.toDate)
+                .then(() => {
+                    this.closeDownloadResultsDialog();
+                    this.examId = null;
+                    this.fromDate = null;
+                    this.toDate = null;
+                })
+                .catch((error) => {
+                    console.error('Error downloading results:', error);
+                });
         }
     }
 };
@@ -98,11 +118,14 @@ export default {
                     class="w-full h-full p-8 rounded-lg bg-[--md-sys-color-surface-variant] select-none flex flex-col items-center">
                     <h2>Exams</h2>
                     <p class="text-3xl font-bold">{{ this.exams.length }}</p>
-                    <mdui-list class="w-full">
-                        <mdui-list-item v-for="exam in exams" :key="exam.id" class="flex justify-between items-center">
-                            <mdui-list-item-content>{{ exam.title }}</mdui-list-item-content>
-                        </mdui-list-item>
-                    </mdui-list>
+                    <div class="w-full">
+                        <div v-for="exam in exams" :key="exam.id" class="w-full flex justify-between items-center hover:bg-[--md-sys-color-surface-variant] p-4 rounded-lg mb-2 cursor-pointer">
+                            <span class="text-lg font-medium">{{ exam.title }}</span>
+                            <mdui-button class="font-semibold py-1.5 px-4 rounded-md shadow-sm transition" @click="downloadResultsClick(exam.id)">
+                                Download result
+                            </mdui-button>
+                        </div>
+                    </div>
                 </mdui-card>
             </div>
 
@@ -113,6 +136,16 @@ export default {
                 </mdui-card>
             </div>
         </div>
+        <mdui-dialog class="delete-students-dialog" headline="Download Results" close-on-overlay-click
+            :open="isDownloadResultsdialogOpen">
+            <form @submit.prevent="downloadResults">
+                <mdui-text-field label="From Date" type="date" v-model="fromDate" required />
+                <mdui-text-field label="To Date" type="date" v-model="toDate" required />
+
+                <mdui-button slot="action" @click="closeDownloadResultsDialog" class="mt-5 mr-5">No</mdui-button>
+                <mdui-button slot="action" type="submit" class="mt-5 ml-10">Yes</mdui-button>
+            </form>
+        </mdui-dialog>
 
 
     </div>
@@ -122,5 +155,8 @@ export default {
 h1 {
     text-align: center;
     margin-bottom: 20px;
+}
+.container.preset {
+    width: 100% !important;
 }
 </style>
