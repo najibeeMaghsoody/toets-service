@@ -14,6 +14,7 @@ use App\Models\Question;
 use App\Models\AnswerOption;
 use App\Models\ExamAssignment;
 use App\Models\ExamAttempt;
+use App\Models\StudentAnswer;
 
 class DBController extends Controller
 {
@@ -289,6 +290,8 @@ class DBController extends Controller
 
     public function getStudentExams($studentId)
     {
+        $this->updateExamStatuses($studentId);
+
         $exams = DB::table('examassignment')
             ->join('exam', 'examassignment.exam_id', '=', 'exam.id')
             ->leftJoin('examattempt', function ($join) {
@@ -551,5 +554,25 @@ class DBController extends Controller
             ->get();
 
         return response()->json($questions);
+    }
+
+    public function updateExamStatuses($studentId) {
+        $currentTime = now();
+
+        DB::table('examassignment')
+            ->where('student_id', $studentId)
+            ->where('start_time', '>', $currentTime)
+            ->update(['status' => 'Planned']);
+
+        DB::table('examassignment')
+            ->where('student_id', $studentId)
+            ->where('start_time', '<=', $currentTime)
+            ->where('end_time', '>=', $currentTime)
+            ->update(['status' => 'To Do']);
+
+        DB::table('examassignment')
+            ->where('student_id', $studentId)
+            ->where('end_time', '<', $currentTime)
+            ->update(['status' => 'Finished']);
     }
 }

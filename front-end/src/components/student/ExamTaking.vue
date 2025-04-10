@@ -99,24 +99,13 @@ const goToNextQuestion = async () => {
                     </div>
                 </div>
                 <div class="flex justify-between mt-6">
-                    <!-- <button @click="goToPreviousQuestion" :disabled="currentQuestionIndex === 0"
-                        class="px-4 py-2 bg-gray-600 text-white rounded">
-                        Previous
-                    </button> -->
                     <mdui-button variant="tonal" @click="goToPreviousQuestion" :disabled="currentQuestionIndex === 0">
                         Previous Question
                     </mdui-button>
-                    <!-- <button v-if="currentQuestionIndex === questions.length - 1" @click="submitExam"
-                        class="px-4 py-2 bg-blue-600 text-white rounded">
-                        Submit Exam
-                    </button> -->
                     <mdui-button variant="filled" v-if="currentQuestionIndex === questions.length - 1"
                         @click="submitExam">
                         Submit Exam
                     </mdui-button>
-                    <!-- <button v-else @click="goToNextQuestion" class="px-4 py-2 bg-gray-600 text-white rounded">
-                        Next
-                    </button> -->
                     <mdui-button variant="tonal" v-else @click="goToNextQuestion">
                         Next Question
                     </mdui-button>

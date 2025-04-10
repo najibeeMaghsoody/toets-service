@@ -8,6 +8,7 @@ const loading = ref(true);
 const toDoExams = ref([]);
 const finishedExams = ref([]);
 const inProgressExams = ref([]);
+const plannedExams = ref([]);
 
 onMounted(async () => {
     try {
@@ -15,6 +16,7 @@ onMounted(async () => {
         toDoExams.value = studentStore.exams.to_do || [];
         finishedExams.value = studentStore.exams.finished || [];
         inProgressExams.value = studentStore.exams.in_progress || [];
+        plannedExams.value = studentStore.exams.planned || [];
     } catch (error) {
         console.error('Error fetching exams:', error);
     } finally {
