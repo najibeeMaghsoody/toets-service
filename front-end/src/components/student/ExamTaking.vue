@@ -2,6 +2,7 @@
 import { ref, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useStudentStore } from '@/stores/studentStore';
+import { format } from 'date-fns';
 
 const route = useRoute();
 const router = useRouter();
@@ -10,6 +11,14 @@ const questions = ref([]);
 const answers = ref({});
 const currentQuestionIndex = ref(0);
 const loading = ref(true);
+const endTime = ref(null);
+
+const formatDateTime = (dateTime) => {
+    if (!dateTime || isNaN(new Date(dateTime).getTime())) {
+        return 'Invalid Date';
+    }
+    return format(new Date(dateTime), 'yyyy-MM-dd HH:mm');
+};
 
 onMounted(async () => {
     const examAttemptId = route.params.attemptId;
@@ -21,14 +30,9 @@ onMounted(async () => {
     loading.value = true;
 
     try {
-        const progressResponse = await studentStore.fetchExamProgress(examAttemptId);
-        currentQuestionIndex.value = questions.value.findIndex(
-            question => question.id === progressResponse.next_question_id
-        );
-        if (currentQuestionIndex.value === -1) {
-            currentQuestionIndex.value = 0;
-        }
-        questions.value = await studentStore.fetchExamQuestions(examAttemptId);
+        const { questions: fetchedQuestions, end_time } = await studentStore.fetchExamQuestions(examAttemptId);
+        questions.value = fetchedQuestions;
+        endTime.value = end_time;
     } catch (error) {
         console.error('Error fetching questions or progress:', error);
     } finally {
@@ -90,6 +94,7 @@ const goToNextQuestion = async () => {
                 <div v-if="questions.length > 0" class="mb-6">
                     <p class="text-3xl font-semibold text-center">{{ currentQuestionIndex + 1 }}. {{
                         questions[currentQuestionIndex].text }}</p>
+                    <p class="text-lg font-semibold text-center">Exam ends at: {{ formatDateTime(endTime) }}</p>
                     <div class="flex items-center justify-center">
                         <mdui-radio-group v-model="answers[questions[currentQuestionIndex].id]">
                             <mdui-radio v-for="answer in questions[currentQuestionIndex].answers" :key="answer.id" :value="answer.id">

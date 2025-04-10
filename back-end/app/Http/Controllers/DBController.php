@@ -557,7 +557,14 @@ class DBController extends Controller
             }])
             ->get();
 
-        return response()->json($questions);
+        $examAssignment = ExamAssignment::where('exam_id', $examAttempt->exam_id)
+            ->where('student_id', $examAttempt->student_id)
+            ->first();
+
+        return response()->json([
+            'questions' => $questions,
+            'end_time' => $examAssignment->end_time,
+        ]);
     }
 
     public function updateExamStatuses($studentId) {

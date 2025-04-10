@@ -3,6 +3,7 @@ import { ref, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useStudentStore } from '@/stores/studentStore';
 import axios from 'axios';
+import { format } from 'date-fns';
 
 const route = useRoute();
 const router = useRouter();
@@ -10,6 +11,13 @@ const studentStore = useStudentStore();
 const exam = ref(null);
 const teacherName = ref('');
 const loading = ref(true);
+
+const formatDateTime = (dateTime) => {
+    if (!dateTime || isNaN(new Date(dateTime).getTime())) {
+        return 'Invalid Date';
+    }
+    return format(new Date(dateTime), 'yyyy-MM-dd HH:mm');
+};
 
 onMounted(async () => {
     const examId = route.params.id;
@@ -69,9 +77,8 @@ const startExam = async () => {
                     </p>
                     <p v-if="exam.status === 'Finished'" class="mt-2 text-lg">Score: <span class="font-semibold">{{
                             exam.score }}</span></p>
-                    <p v-if="exam.status === 'To Do'" class="mt-2 text-lg font-semibold">Due: <span
-                            class="font-semibold">{{
-                            exam.start_time }}</span></p>
+                    <p v-if="exam.status === 'To Do'" class="mt-2 text-lg font-semibold">Due: <span class="font-semibold">{{
+                            formatDateTime(exam.start_time) }} - {{ formatDateTime(exam.end_time) }}</span></p>
                     <md-linear-progress v-if="exam.status === 'In Progress'" class="mt-2" four-color
                         :value="exam.progress / 100"></md-linear-progress>
                     <p v-if="exam.status === 'In Progress'" class="mt-2 text-lg">

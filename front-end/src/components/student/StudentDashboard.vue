@@ -1,6 +1,7 @@
 <script setup>
 import { ref, onMounted, computed } from 'vue';
 import { useStudentStore } from '@/stores/studentStore';
+import { format } from 'date-fns';
 
 const studentStore = useStudentStore();
 
@@ -9,6 +10,13 @@ const toDoExams = ref([]);
 const finishedExams = ref([]);
 const inProgressExams = ref([]);
 const plannedExams = ref([]);
+
+const formatDateTime = (dateTime) => {
+    if (!dateTime || isNaN(new Date(dateTime).getTime())) {
+        return 'Invalid Date';
+    }
+    return format(new Date(dateTime), 'yyyy-MM-dd HH:mm');
+};
 
 onMounted(async () => {
     try {
@@ -84,7 +92,7 @@ const sortTable = (column) => {
                 <div v-for="test in toDoExams" :key="test.id"
                     class="p-4 pt-8 pb-8 mb-4 shadow-md bg-[--md-sys-color-surface-container-highest] rounded-xl flex justify-between items-center">
                     <p class="text-lg">{{ test.title }}</p>
-                    <p class="text-base font-bold">Due: {{ test.start_time }}</p>
+                    <p class="text-base font-bold">Due: {{ formatDateTime(test.start_time) }} - {{ formatDateTime(test.end_time) }}</p>
                 </div>
             </div>
             <div v-else-if="loading"
@@ -173,7 +181,7 @@ const sortTable = (column) => {
                         </td>
                         <td class="px-6 py-4 whitespace-nowrap">{{ test.status }}</td>
                         <td class="px-6 py-4 whitespace-nowrap">
-                            <span v-if="test.status === 'To Do'">Due: {{ test.start_time }}</span>
+                            <span v-if="test.status === 'To Do'">Due: {{ formatDateTime(test.start_time) }} - {{ formatDateTime(test.end_time) }}</span>
                             <span v-if="test.status === 'Finished'">Score: {{ test.score }}</span>
                             <span v-if="test.status === 'In Progress'">Progress: {{ test.progress }}%</span>
                             <span v-if="test.status === 'Planned'">Planned</span>
