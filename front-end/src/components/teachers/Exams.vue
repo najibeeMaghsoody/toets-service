@@ -51,6 +51,8 @@ export default {
             sections: [], // Add sections to the data
             newSectionTitle: '', // For creating a new section
             newSectionStartsOnNewPage: false, // For specifying if the section starts on a new page
+            validationErrorDialog: false,
+            validationErrorMessage: '',
         };
     },
     computed: {
@@ -130,6 +132,27 @@ export default {
         },
         async saveExam() {
             try {
+                // Validate questions and answers
+                for (const question of this.editingExamQuestions) {
+                    if (!question.text.trim()) {
+                        this.validationErrorMessage = 'All questions must have text.';
+                        this.validationErrorDialog = true;
+                        return;
+                    }
+                    if (!question.answers.length) {
+                        this.validationErrorMessage = 'Each question must have at least one answer.';
+                        this.validationErrorDialog = true;
+                        return;
+                    }
+                    for (const answer of question.answers) {
+                        if (!answer.text.trim()) {
+                            this.validationErrorMessage = 'All answers must have text.';
+                            this.validationErrorDialog = true;
+                            return;
+                        }
+                    }
+                }
+
                 await this.updateExam(this.editingExamId, { title: this.editingExamName });
                 for (const [index, question] of this.editingExamQuestions.entries()) {
                     question.order_index = index; // Ensure order_index is updated before saving
@@ -472,7 +495,7 @@ export default {
             <mdui-card v-for="exam in exams" :key="exam.id" class="p-4 rounded-lg card-background select-none flex flex-col border border-gray-300 relative">
                 <div class="relative w-full flex justify-between items-center">
                     <h3>{{ exam.title }}</h3>
-                    <div>
+                    <div class="m-4 flex gap-2">
                         <mdui-button-icon icon="edit" @click="openEditExamModal(exam)" />
                         <mdui-button-icon icon="delete" @click="confirmDeleteExam(exam.id)" />
                     </div>
@@ -514,11 +537,11 @@ export default {
             </ul>
             <div class="mb-4">
                 <mdui-text-field label="New Section Title" v-model="newSectionTitle" class="mb-2" />
+                <mdui-button @click="createSection" class="mt-2">Add Section</mdui-button>
                 <mdui-checkbox
                     @change="newSectionStartsOnNewPage = $event.target.checked"
                     label="Starts on new page"
                 > New page </mdui-checkbox>
-                <mdui-button @click="createSection" class="mt-2">Add Section</mdui-button>
             </div>
             <h4 class="mb-2">Questions</h4>
             <Spinner v-if="loadingQuestions" />
@@ -686,6 +709,17 @@ export default {
             <mdui-button @click="closeAssignToStudentModal" class="mr-2">Cancel</mdui-button>
             <mdui-button @click="assignToStudent">Assign</mdui-button>
             </mdui-dialog-actions>
+        </mdui-dialog>
+
+        <!-- Validation Error Dialog -->
+        <mdui-dialog :open="validationErrorDialog" @close="validationErrorDialog = false">
+            <div class="mdui-dialog-title">Validation Error</div>
+            <div class="mdui-dialog-content">
+                <p>{{ validationErrorMessage }}</p>
+            </div>
+            <div class="mdui-dialog-actions">
+                <mdui-button @click="validationErrorDialog = false">OK</mdui-button>
+            </div>
         </mdui-dialog>
     </div>
     <mdui-snackbar class="apiCallFailed bg-red-300" closeable>❌ Failed to load Exams</mdui-snackbar>
