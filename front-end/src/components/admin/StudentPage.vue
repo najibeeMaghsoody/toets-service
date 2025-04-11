@@ -90,9 +90,15 @@ export default {
             if (this.editNewPassword) {
                 data.password = this.editStudentPassword;
             }
-            await this.editStudentApi(this.studentId, data);
-            this.closeEditStudentDialog();
-            this.loadStudents();
+            const res = await this.editStudentApi(this.studentId, data);
+            if (!res) {
+                const snackbar = document.querySelector(".apiCallFailed");
+                snackbar.open = true;
+            } else {
+                this.closeEditStudentDialog();
+                this.loadStudents();
+            }
+            
         },
     }
 };
@@ -154,7 +160,7 @@ export default {
             <mdui-button slot="action" type="submit" class="mt-5 ml-10">Submit</mdui-button>
         </form>
     </mdui-dialog>
-    <mdui-snackbar class="apiCallFailed bg-red-300" closeable>❌ Failed to load Students</mdui-snackbar>
+    <mdui-snackbar class="apiCallFailed bg-red-300" closeable>❌ Action failed</mdui-snackbar>
 </template>
 
 <style scoped>
