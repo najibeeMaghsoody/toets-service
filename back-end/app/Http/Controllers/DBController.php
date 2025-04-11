@@ -277,7 +277,7 @@ class DBController extends Controller
                 ],
                 'password' => 'required|string|min:6',
                 'name' => 'required|string',
-            ]);            
+            ]);
 
             // Hash password
             $hashedPassword = Hash::make($request->password);
@@ -545,18 +545,18 @@ class DBController extends Controller
 
         if ($toDate && $fromDate) {
             $result = DB::table('examattempt')
-                ->join('examassignment', 'examattempt.exam_id', '=', 'examassignment.exam_id')
-                ->join('users', 'examattempt.student_id', '=', 'users.id') // Join users instead
-                ->where('examassignment.exam_id', $examId)
+                ->join('users', 'examattempt.student_id', '=', 'users.id')
+                ->where('examattempt.exam_id', $examId)
                 ->whereBetween('examattempt.completed_at', [$fromDate, $toDate])
                 ->select(
                     'examattempt.id',
-                    'users.name as student_name', // Show student name
+                    'users.name as student_name',
                     'examattempt.exam_id',
                     'examattempt.score',
                     'examattempt.is_retake'
                 )
                 ->get();
+
 
         } else {
             $result = $this->getItem($request->merge(['filter' => ['exam_id' => $examId]]), 'examattempt');
@@ -613,10 +613,33 @@ class DBController extends Controller
             ->where('student_id', $examAttempt->student_id)
             ->first();
 
+        $answeredQuestions = StudentAnswer::where('exam_attempt_id', $examAttemptId)
+            ->get(['question_id', 'answer_option_id']);
+
         return response()->json([
             'questions' => $questions,
             'end_time' => $examAssignment->end_time,
+            'progress' => $examAttempt->progress,
+            'answered_questions' => $answeredQuestions,
         ]);
+    }
+
+    public function updateProgress(Request $request)
+    {
+        $request->validate([
+            'exam_attempt_id' => 'required|exists:examattempt,id',
+            'progress' => 'required|numeric|min:0|max:100',
+        ]);
+
+        $examAttempt = ExamAttempt::find($request->exam_attempt_id);
+
+        if (!$examAttempt || $examAttempt->student_id !== $request->user()->id) {
+            return response()->json(['error' => 'Unauthorized'], 403);
+        }
+
+        $examAttempt->update(['progress' => $request->progress]);
+
+        return response()->json(['success' => true]);
     }
 
     public function updateExamStatuses($studentId) {
@@ -624,14 +647,14 @@ class DBController extends Controller
 
         DB::table('examassignment')
             ->where('student_id', $studentId)
-            ->where('start_time', '>', $currentTime)
+            ->where('start_time', '<=', $currentTime)
+            ->where('end_time', '>=', $currentTime)
             ->where('status', '!=', 'Finished')
-            ->update(['status' => 'Planned']);
+            ->update(['status' => 'In Progress']);
 
         DB::table('examassignment')
             ->where('student_id', $studentId)
-            ->where('start_time', '<=', $currentTime)
-            ->where('end_time', '>=', $currentTime)
+            ->where('start_time', '>', $currentTime)
             ->where('status', '!=', 'Finished')
             ->update(['status' => 'To Do']);
 

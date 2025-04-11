@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted, nextTick } from "vue";
+import { ref, onMounted, nextTick, computed } from "vue";
 import { storeToRefs } from "pinia";
 import { groupStore } from "@/stores/groupStore";
 import { useDialogStore } from "@/stores/dialogStore";
@@ -7,7 +7,7 @@ import { useDialogStore } from "@/stores/dialogStore";
 // Stores
 const dialogStore = useDialogStore();
 const groupStoreInstance = groupStore();
-
+const selectedStudentId = ref(2);
 // Refs voor dialog-statussen
 const {
   isAddGroupDialogOpen,
@@ -24,7 +24,7 @@ const newGroupName = ref("");
 const editGroupName = ref("");
 const groupIdToEdit = ref(null);
 const selectedGroup = ref(null);
-const students = ref([]);
+const allStudents = ref([]); // Definieer allStudents hier
 const selectedStudent = ref(null);
 const studentName = ref("");
 const studentEmail = ref("");
@@ -40,6 +40,11 @@ const exams = ref([]);
 // Group Management Functions
 const openAddGroupDialog = () => dialogStore.openAddGroupDialog();
 const closeAddGroupDialog = () => dialogStore.closeAddGroupDialog();
+const formatDateTime = (dateTime) => {
+  if (!dateTime) return "";
+  const date = new Date(dateTime);
+  return `${date.toLocaleDateString()} ${date.toLocaleTimeString()}`;
+};
 
 const openEditGroupDialog = (group) => {
   console.log("Opening edit dialog for group:", group);
@@ -56,7 +61,7 @@ const openDeleteGroupDialog = (group) => {
 const closeDeleteGroupDialog = () => dialogStore.closeDeleteGroupDialog();
 
 // Student Management Functions
-const openAddStudentGroupDialog = (group) => {
+const openAddStudentGroupDialog = async (group) => {
   if (!group?.group_id) {
     console.error("Invalid group selected");
     return;
@@ -64,13 +69,28 @@ const openAddStudentGroupDialog = (group) => {
   selectedGroup.value = group;
   studentName.value = "";
   studentEmail.value = "";
-  dialogStore.openAddStudentToGroupDialog();
-  loadStudents(group.group_id);
+  selectedStudentId.value = null; // Reset selected student
+
+  try {
+    await Promise.all([loadStudents(group.group_id), loadAllStudents()]);
+
+    dialogStore.openAddStudentToGroupDialog();
+  } catch (error) {
+    console.error("Error loading student data:", error);
+    showSnackbar("Failed to load student data");
+  }
 };
 const closeAddStudentDialog = () => dialogStore.closeAddStudentDialog();
 
 // API Operations
 const addGroup = async () => {
+  const groupExists = groups.value.some(
+    (group) => group.group_name === newGroupName.value
+  );
+  if (groupExists) {
+    showSnackbar("A group with this name already exists");
+    return;
+  }
   try {
     await groupStoreInstance.addGroup({ name: newGroupName.value });
     await groupStoreInstance.fetchGroups();
@@ -78,6 +98,7 @@ const addGroup = async () => {
     newGroupName.value = "";
     showSnackbar("Group added successfully");
   } catch (error) {
+    console.error("Error adding group:", error);
     showSnackbar(error.response?.data?.message || "Failed to add group");
   }
 };
@@ -86,25 +107,23 @@ const editGroup = async () => {
   console.log("Updating group:", groupIdToEdit.value, editGroupName.value);
 
   try {
-    const response = await groupStoreInstance.editGroup(groupIdToEdit.value, {
+    await groupStoreInstance.editGroup(groupIdToEdit.value, {
       name: editGroupName.value,
     });
 
-    if (response.success) {
-      showSnackbar("Group updated successfully");
-      await groupStoreInstance.fetchGroups();
-      closeEditGroupDialog();
-    } else {
-      showSnackbar(response.message || "Failed to update group");
-    }
+    showSnackbar("Group updated successfully");
+    await groupStoreInstance.fetchGroups();
+    closeEditGroupDialog();
   } catch (error) {
-    console.error("Error updating group:", error);
+    console.error("Update failed:", error);
     showSnackbar(error.response?.data?.message || "Failed to update group");
   }
 };
 
 const deleteGroup = async () => {
   try {
+    console.log("Deleting group ID:", groupIdToEdit.value); // Debug log
+
     const response = await groupStoreInstance.deleteGroup(groupIdToEdit.value);
 
     if (response?.success) {
@@ -115,72 +134,255 @@ const deleteGroup = async () => {
       showSnackbar(response?.message || "Failed to delete group");
     }
   } catch (error) {
-    console.error("Error deleting group:", error);
+    console.error("Delete error details:", {
+      message: error.message,
+      response: error.response?.data,
+      status: error.response?.status,
+    });
     showSnackbar(error.response?.data?.message || "Failed to delete group");
   }
 };
+// const addStudentToGroup = async () => {
+//   if (!selectedStudentId.value) {
+//     showSnackbar("Please select a student");
+//     return;
+//   }
 
+//   const student = allStudents.value.find(
+//     (s) => s.user_id === selectedStudentId.value
+//   );
+
+//   if (!student) {
+//     showSnackbar("Selected student not found");
+//     return;
+//   }
+
+//   const studentExists = selectedGroup.value.users.some(
+//     (s) => s.user_id === student.user_id
+//   );
+
+//   if (studentExists) {
+//     showSnackbar("Student already exists in the group");
+//     alert(`Student ${student.user_name} is already in the group!`); // Voeg deze regel toe
+//     return;
+//   }
+
+//   console.log("Adding student:", {
+//     group_id: selectedGroup.value.group_id,
+//     student: {
+//       name: student.user_name,
+//       email: student.user_email,
+//     },
+//   });
+
+//   try {
+//     const response = await groupStoreInstance.addStudentToGroup(
+//       selectedGroup.value.group_id,
+//       {
+//         name: student.user_name,
+//         email: student.user_email,
+//       }
+//     );
+
+//     console.log("Student add response:", response);
+//     if (response.success) {
+//       showSnackbar(`Student added to ${selectedGroup.value.group_name}`);
+//       await loadStudents(selectedGroup.value.group_id);
+//       closeAddStudentDialog();
+//     } else {
+//       showSnackbar(response.message || "Failed to add student");
+//     }
+//   } catch (error) {
+//     console.error("Error adding student:", error);
+//     showSnackbar(error.response?.data?.message || "Failed to add student");
+//   }
+// };
 const addStudentToGroup = async () => {
-  if (!selectedGroup.value?.group_id) {
-    showSnackbar("No group selected");
+  if (!selectedStudentId.value) {
+    showSnackbar("Please select a student");
     return;
   }
 
-  if (!studentName.value || !studentEmail.value) {
-    showSnackbar("Please fill in all fields");
+  const student = allStudents.value.find(
+    (s) => s.user_id === selectedStudentId.value
+  );
+
+  if (!student) {
+    showSnackbar("Selected student not found");
     return;
   }
+
+  const studentExists = selectedGroup.value.users.some(
+    (s) => s.user_id === student.user_id
+  );
+
+  if (studentExists) {
+    showSnackbar("Student already exists in the group");
+    alert(`Student ${student.user_name} is already in the group!`);
+    return;
+  }
+
+  console.log("Adding student:", {
+    group_id: selectedGroup.value.group_id,
+    student: {
+      name: student.user_name,
+      email: student.user_email,
+    },
+  });
 
   try {
     const response = await groupStoreInstance.addStudentToGroup(
       selectedGroup.value.group_id,
       {
-        name: studentName.value,
-        email: studentEmail.value,
+        name: student.user_name,
+        email: student.user_email,
       }
     );
 
+    console.log("Student add response:", response);
     if (response.success) {
-      showSnackbar(
-        response.message || `Student added to ${selectedGroup.value.group_name}`
+      showSnackbar(`Student added to ${selectedGroup.value.group_name}`);
+
+      // Update the local state to reflect the new student in the group
+      const groupIndex = groups.value.findIndex(
+        (g) => g.group_id === selectedGroup.value.group_id
       );
+      if (groupIndex !== -1) {
+        groups.value[groupIndex].users.push({
+          user_id: student.user_id,
+          user_name: student.user_name,
+          user_email: student.user_email,
+        });
+      }
 
-      await loadStudents(selectedGroup.value.group_id);
-
-      dialogStore.closeAddStudentToGroupDialog();
-
-      studentName.value = "";
-      studentEmail.value = "";
+      closeAddStudentDialog();
     } else {
       showSnackbar(response.message || "Failed to add student");
     }
   } catch (error) {
     console.error("Error adding student:", error);
-    showSnackbar(
-      error.response?.data?.message ||
-        "Failed to add student. Please try again later."
-    );
+    showSnackbar(error.response?.data?.message || "Failed to add student");
   }
 };
+
 const loadStudents = async (groupId) => {
   try {
     const response = await groupStoreInstance.fetchStudentsInGroup(groupId);
-
-    const studentsData = response.students || response.users || [];
-
+    const studentsData = response.students || [];
     const groupIndex = groupStoreInstance.groups.findIndex(
       (g) => g.group_id === groupId
     );
     if (groupIndex !== -1) {
       groupStoreInstance.groups[groupIndex].users = studentsData;
     }
-
     return studentsData;
   } catch (error) {
     console.error("Error loading students:", error);
     return [];
   }
 };
+// const addStudentToGroup = async () => {
+//   console.log("1", selectedStudentId.value);
+//   if (!selectedStudentId.value) {
+//     showSnackbar("Please select a student");
+//     return;
+//   }
+
+//   console.log("2");
+//   const student = allStudents.value.find(
+//     (s) => s.user_id === selectedStudentId.value
+//   );
+
+//   if (!student) {
+//     showSnackbar("Selected student not found");
+//     return;
+//   }
+
+//   console.log("3");
+//   const studentExists = selectedGroup.value.users.some(
+//     (s) => s.user_id === student.user_id
+//   );
+
+//   if (studentExists) {
+//     showSnackbar("Student already exists in the group");
+//     return;
+//   }
+
+//   console.log("4");
+//   console.log("Adding student:", {
+//     group_id: selectedGroup.value.group_id,
+//     student: {
+//       name: student.user_name,
+//       email: student.user_email,
+//     },
+//   });
+
+//   try {
+//     const response = await groupStoreInstance.addStudentToGroup(
+//       selectedGroup.value.group_id,
+//       {
+//         name: student.user_name,
+//         email: student.user_email,
+//       }
+//     );
+
+//     console.log("Student add response:", response); // Check the response here
+//     if (response.success) {
+//       showSnackbar(`Student added to ${selectedGroup.value.group_name}`);
+//       // Add the alert here
+//       alert(`Student ${student.user_name} was successfully added to the group!`);
+//       await loadStudents(selectedGroup.value.group_id);
+//       closeAddStudentDialog();
+//     } else {
+//       showSnackbar(response.message || "Failed to add student");
+//     }
+//   } catch (error) {
+//     console.error("Error adding student:", error);
+//     showSnackbar(error.response?.data?.message || "Failed to add student");
+//   }
+// };
+
+const loadAllStudents = async () => {
+  try {
+    const response = await groupStoreInstance.fetchAllStudents();
+    allStudents.value = (response.students || []).map((student) => ({
+      user_id: student.id,
+      user_name: student.name,
+      user_email: student.email,
+    }));
+    console.log("Loaded all students:", allStudents.value); // Debug log
+  } catch (error) {
+    console.error("Error loading all students:", error);
+  }
+};
+
+onMounted(async () => {
+  try {
+    await groupStoreInstance.fetchGroups();
+    console.log("Groups loaded:", groups.value); // Debug log
+
+    await loadAllStudents();
+    console.log("Students loaded:", allStudents.value); // Debug log
+
+    await Promise.all(
+      groups.value.map((group) => loadGroupData(group.group_id))
+    );
+  } catch (error) {
+    console.error("Initialization error:", error);
+    showSnackbar("Failed to load initial data");
+  }
+});
+
+const showSnackbar = (message) => {
+  snackbarText.value = message;
+  nextTick(() => {
+    const snackbarEl = document.getElementById("main-snackbar");
+    if (snackbarEl && snackbarEl.open) {
+      snackbarEl.open();
+    }
+  });
+};
+
 const loadGroupData = async (groupId) => {
   try {
     const assignments = await groupStoreInstance.getAssignmentsByGroup(groupId);
@@ -197,119 +399,19 @@ const loadGroupData = async (groupId) => {
     groups.value = updatedGroups;
   } catch (error) {
     console.error(`Error loading assignments for group ${groupId}:`, error);
-    const updatedGroups = groups.value.map((group) =>
-      group.group_id === groupId ? { ...group, examAssignments: [] } : group
-    );
-    groups.value = updatedGroups;
   }
 };
-const formatDateTime = (dateString) => {
-  if (!dateString) return "N/A";
-  const date = new Date(dateString);
-  return date.toLocaleString();
-};
-const editStudent = (student) => {
-  selectedStudent.value = { ...student };
-  studentName.value = student.user_name;
-  studentEmail.value = student.user_email;
-  dialogStore.openEditStudentDialog();
-};
-
-const updateStudent = async () => {
-  try {
-    const response = await groupStoreInstance.updateStudent(
-      selectedStudent.value.user_id,
-      {
-        name: studentName.value,
-        email: studentEmail.value,
-      }
-    );
-
-    if (response.success) {
-      showSnackbar(response.message || "Student updated successfully");
-      if (selectedGroup.value?.group_id) {
-        await loadStudents(selectedGroup.value.group_id);
-      }
-      dialogStore.closeEditStudentDialog();
-    } else {
-      showSnackbar(response.message || "Failed to update student");
-    }
-  } catch (error) {
-    showSnackbar(error.response?.data?.message || "Failed to update student");
-  }
-};
-
-//
-const deleteStudent = (group, student) => {
-  selectedGroup.value = group;
-
-  selectedStudent.value = { ...student };
-  dialogStore.openDeleteStudentDialog();
-};
-
-const confirmDeleteStudent = async () => {
-  if (!selectedGroup.value?.group_id) {
-    showSnackbar("No group selected");
-    return;
-  }
-
-  console.log("Deleting student with ID:", selectedStudent.value.user_id);
-  console.log("Current group ID:", selectedGroup.value.group_id);
-
-  try {
-    const response = await groupStoreInstance.deleteStudent(
-      selectedGroup.value.group_id,
-      selectedStudent.value.user_id
-    );
-
-    if (response.success) {
-      showSnackbar(response.message || "Student deleted successfully");
-      try {
-        await loadStudents(selectedGroup.value.group_id);
-      } catch (loadError) {
-        console.error("Error reloading students:", loadError);
-
-        students.value = students.value.filter(
-          (s) => s.user_id !== selectedStudent.value.user_id
-        );
-      }
-      dialogStore.closeDeleteStudentDialog();
-    } else {
-      showSnackbar(response.message || "Failed to delete student");
-    }
-  } catch (error) {
-    showSnackbar(error.response?.data?.message || "Failed to delete student");
-  }
-};
-
-// Helper function
-const showSnackbar = (message) => {
-  snackbarText.value = message;
-  nextTick(() => {
-    const snackbarEl = document.getElementById("main-snackbar");
-    if (snackbarEl && snackbarEl.open) {
-      snackbarEl.open();
-    }
-  });
-};
-
-onMounted(async () => {
-  try {
-    await groupStoreInstance.fetchGroups();
-
-    // Load assignments for each group in parallel
-    await Promise.all(
-      groups.value.map((group) => loadGroupData(group.group_id))
-    );
-  } catch (error) {
-    console.error("Initialization error:", error);
-  }
-});
 </script>
 
 <template>
   <div>
     <h1>Groups</h1>
+    <m-snackbar
+      v-model="snackbarVisible"
+      :message="snackbarMessage"
+      :color="snackbarColor"
+      timeout="3000"
+    ></m-snackbar>
     <div class="mdui-grid gap-4 grid grid-cols-auto-fill">
       <mdui-card
         v-for="group in groups"
@@ -348,6 +450,12 @@ onMounted(async () => {
       close-on-overlay-click
     >
       <form @submit.prevent="addGroup">
+        <mdui-snackbar
+          id="main-snackbar"
+          :message="snackbarText"
+          close-button
+        />
+
         <mdui-text-field v-model="newGroupName" label="Group Name" required />
         <div class="flex justify-end gap-2 mt-4">
           <mdui-button @click="closeAddGroupDialog">Cancel</mdui-button>
@@ -391,38 +499,32 @@ onMounted(async () => {
       close-on-overlay-click
     >
       <form @submit.prevent="addStudentToGroup">
-        <mdui-text-field v-model="studentName" label="Student Name" required />
-        <mdui-text-field
-          v-model="studentEmail"
-          label="Student Email"
-          required
-        />
+        <div class="mb-4">
+          <strong>Selected Group:</strong>
+          {{ selectedGroup ? selectedGroup.group_name : "None" }}
+        </div>
+
+        <label for="student-select" class="block mb-2">Select a student</label>
+        <select
+          id="student-select"
+          v-model="selectedStudentId"
+          class="mdui-select"
+        >
+          <option disabled value="">Select a student</option>
+          <option
+            v-for="student in allStudents"
+            :key="student.user_id"
+            :value="student.user_id"
+          >
+            {{ student.user_name }} ({{ student.user_email }})
+          </option>
+        </select>
+
         <div class="flex justify-end gap-2 mt-4">
           <mdui-button @click="closeAddStudentDialog">Cancel</mdui-button>
           <mdui-button type="submit" variant="outlined"
             >Add Student</mdui-button
           >
-        </div>
-      </form>
-    </mdui-dialog>
-
-    <mdui-dialog
-      headline="Edit Student"
-      :open="isEditStudentDialogOpen"
-      close-on-overlay-click
-    >
-      <form @submit.prevent="updateStudent">
-        <mdui-text-field v-model="studentName" label="Student Name" required />
-        <mdui-text-field
-          v-model="studentEmail"
-          label="Student Email"
-          required
-        />
-        <div class="flex justify-end gap-2 mt-4">
-          <mdui-button @click="dialogStore.closeEditStudentDialog">
-            Cancel
-          </mdui-button>
-          <mdui-button type="submit" variant="outlined">Update</mdui-button>
         </div>
       </form>
     </mdui-dialog>
@@ -513,11 +615,6 @@ onMounted(async () => {
                     </div>
                   </div>
                   <div>
-                    <!-- <mdui-button-icon
-                      icon="edit"
-                      @click="editStudent(student)"
-                      class="text-gray-600 hover:text-gray-900 transition-all"
-                    /> -->
                     <mdui-button-icon
                       icon="delete"
                       @click="deleteStudent(group, student)"
@@ -600,5 +697,13 @@ onMounted(async () => {
 .examAssignments {
   background-color: rgb(var(--mdui-color-primary));
   color: aliceblue;
+}
+.loading-message {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 200px;
+  gap: 1rem;
 }
 </style>

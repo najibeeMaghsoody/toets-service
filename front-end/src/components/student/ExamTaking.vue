@@ -31,14 +31,19 @@ onMounted(async () => {
     loading.value = true;
 
     try {
-        const { questions: fetchedQuestions, end_time } = await studentStore.fetchExamQuestions(examAttemptId);
+        const { questions: fetchedQuestions, end_time, progress, answeredQuestions } = await studentStore.fetchExamQuestions(examAttemptId);
         questions.value = fetchedQuestions;
         endTime.value = end_time;
+        currentQuestionIndex.value = answeredQuestions.length > 0 ? answeredQuestions.length - 1 : 0;
+        answers.value = answeredQuestions.reduce((acc, ans) => {
+            acc[ans.question_id] = ans.answer_option_id;
+            return acc;
+        }, {});
 
         intervalId.value = setInterval(() => {
             if (new Date() > new Date(endTime.value)) {
                 clearInterval(intervalId.value);
-                alert('Ring Ring motherfucker! Yo time is up!');
+                alert('Time is up!');
                 router.push('/');
             }
         }, 1000);
@@ -64,6 +69,13 @@ const saveAnswer = async () => {
 
     try {
         await studentStore.saveAnswer(examAttemptId, questionId, answerOptionId);
+
+        // Calculate progress
+        const totalQuestions = questions.value.length;
+        const answeredCount = Object.keys(answers.value).length;
+        const progress = (answeredCount / totalQuestions) * 100;
+
+        await studentStore.updateProgress(examAttemptId, progress);
     } catch (error) {
         console.error('Error saving answer:', error);
     }

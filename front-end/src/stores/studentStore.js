@@ -45,6 +45,8 @@ export const useStudentStore = defineStore("studentStore", {
                 return {
                     questions: response.data.questions,
                     end_time: response.data.end_time,
+                    progress: response.data.progress,
+                    answeredQuestions: response.data.answered_questions,
                 };
             } catch (error) {
                 console.error("Error fetching exam attempt questions:", error);
@@ -123,6 +125,25 @@ export const useStudentStore = defineStore("studentStore", {
                 );
             } catch (error) {
                 console.error("Error saving answer:", error);
+                throw error;
+            }
+        },
+        async updateProgress(examAttemptId, progress) {
+            try {
+                await axios.post(
+                    `${import.meta.env.VITE_API_URL}/api/exam/update-progress`,
+                    {
+                        exam_attempt_id: examAttemptId,
+                        progress: progress,
+                    },
+                    {
+                        headers: {
+                            Authorization: `Bearer ${this.token}`,
+                        },
+                    }
+                );
+            } catch (error) {
+                console.error("Error updating progress:", error);
                 throw error;
             }
         },
