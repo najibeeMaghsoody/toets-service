@@ -598,10 +598,33 @@ class DBController extends Controller
             ->where('student_id', $examAttempt->student_id)
             ->first();
 
+        $answeredQuestions = StudentAnswer::where('exam_attempt_id', $examAttemptId)
+            ->get(['question_id', 'answer_option_id']);
+
         return response()->json([
             'questions' => $questions,
             'end_time' => $examAssignment->end_time,
+            'progress' => $examAttempt->progress,
+            'answered_questions' => $answeredQuestions,
         ]);
+    }
+
+    public function updateProgress(Request $request)
+    {
+        $request->validate([
+            'exam_attempt_id' => 'required|exists:examattempt,id',
+            'progress' => 'required|numeric|min:0|max:100',
+        ]);
+
+        $examAttempt = ExamAttempt::find($request->exam_attempt_id);
+
+        if (!$examAttempt || $examAttempt->student_id !== $request->user()->id) {
+            return response()->json(['error' => 'Unauthorized'], 403);
+        }
+
+        $examAttempt->update(['progress' => $request->progress]);
+
+        return response()->json(['success' => true]);
     }
 
     public function updateExamStatuses($studentId) {

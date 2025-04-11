@@ -132,3 +132,5 @@ Route::middleware('auth:sanctum')->post('/exam/results', [DBController::class, '
 Route::middleware('auth:sanctum')->post('/exam/save-answer', [DBController::class, 'saveAnswer']);
 
 Route::middleware('auth:sanctum')->get('/examattempt/{examAttemptId}', [DBController::class, 'getExamAttempt']);
+
+Route::middleware('auth:sanctum')->post('/exam/update-progress', [DBController::class, 'updateProgress']);
