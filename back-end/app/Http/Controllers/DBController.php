@@ -647,14 +647,14 @@ class DBController extends Controller
 
         DB::table('examassignment')
             ->where('student_id', $studentId)
-            ->where('start_time', '>', $currentTime)
+            ->where('start_time', '<=', $currentTime)
+            ->where('end_time', '>=', $currentTime)
             ->where('status', '!=', 'Finished')
-            ->update(['status' => 'Planned']);
+            ->update(['status' => 'In Progress']);
 
         DB::table('examassignment')
             ->where('student_id', $studentId)
-            ->where('start_time', '<=', $currentTime)
-            ->where('end_time', '>=', $currentTime)
+            ->where('start_time', '>', $currentTime)
             ->where('status', '!=', 'Finished')
             ->update(['status' => 'To Do']);
 
