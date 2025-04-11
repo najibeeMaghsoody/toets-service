@@ -112,14 +112,15 @@ Route::middleware('auth:sanctum')->get('/statistics', function (Request $request
 });
 
 Route::middleware(['auth:sanctum'])->group(function () {
-    Route::post('/add-groups', [UserGroupController::class, 'createGroup']); // Alleen docenten
+    Route::post('/add-groups', [UserGroupController::class, 'createGroup']); //groups aanmaken
     Route::get('/{id}/groups', [UserGroupController::class, 'getGroups']); // Overzicht van groepen
-    Route::put('/groups/{id}', [UserGroupController::class, 'updateGroup']);
-    Route::delete('/groups/{id}', [UserGroupController::class, 'deleteGroup']); // Alleen docenten
-    Route::post('/groups/add-student', [UserGroupController::class, 'addStudentToGroup']); // Alleen docenten
-    Route::delete('/groups/{groupId}/delete/{studentId}', [UserGroupController::class, 'deleteStudent']);
-    Route::get('/examassignments/{group_id}', [UserGroupController::class, 'getAssignmentsByGroup']);
-    Route::get('/groups/{groupId}/students', [UserGroupController::class, 'getStudentsInGroup']);
+    Route::put('/groups/{id}', [UserGroupController::class, 'updateGroup']);// update en edit groups
+    Route::delete('/groups/{id}', [UserGroupController::class, 'deleteGroup']); // delete groups
+    Route::post('/groups/{groupId}/add-student', [UserGroupController::class, 'addStudentToGroup']); // Alleen docenten
+    Route::delete('/groups/{groupId}/students/{studentId}', [UserGroupController::class, 'deleteStudent']);
+    Route::get('/examassignments/{group_id}', [UserGroupController::class, 'getAssignmentsByGroup']);//alle examassignments per group ophalen
+    Route::get('/groups/{groupId}/students', [UserGroupController::class, 'getStudentsInGroup']);//alle student per group ophalen
+    Route::get('/students', [UserGroupController::class, 'getAllStudents']);// allle students ophalen
 });
 
 // Start exam
