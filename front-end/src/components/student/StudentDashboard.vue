@@ -181,10 +181,10 @@ const sortTable = (column) => {
                         </td>
                         <td class="px-6 py-4 whitespace-nowrap">{{ test.status }}</td>
                         <td class="px-6 py-4 whitespace-nowrap">
-                            <span v-if="test.status === 'To Do'">Due: {{ formatDateTime(test.start_time) }} - {{ formatDateTime(test.end_time) }}</span>
+                            <span v-if="test.status === 'To Do'">Due: {{ formatDateTime(test.end_time) }}</span>
                             <span v-if="test.status === 'Finished'">Score: {{ test.score }}</span>
                             <span v-if="test.status === 'In Progress'">Progress: {{ test.progress }}%</span>
-                            <span v-if="test.status === 'Planned'">Planned</span>
+                            <span v-if="test.status === 'Planned'">Planned on {{ formatDateTime(test.start_time) }}</span>
                         </td>
                     </tr>
                 </tbody>

@@ -63,6 +63,8 @@ const addTeacher = async () => {
         }
     } catch (error) {
         console.error('Error adding building:', error);
+        snackbarText.value = 'Failed to add teacher';
+        openSnackbar();
     }
 };
 </script>

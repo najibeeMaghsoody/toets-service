@@ -68,10 +68,11 @@ export const useAdminStore = defineStore("apiStore", {
                     },
                 });
                 this.fetchTeachers();
-                return response;
+                return true;
             } catch (error) {
                 this.permissionDenied = true;
                 console.error("Error editing teacher:", error);
+                return false;
             }
         },
         async addStudent(data) {
@@ -113,10 +114,11 @@ export const useAdminStore = defineStore("apiStore", {
                     },
                 });
                 this.fetchStudents();
-                return response;
+                return true;
             } catch (error) {
                 this.permissionDenied = true;
                 console.error("Error editing students:", error);
+                return false;
             }
         },
         async deleteStudentApi(id) {
