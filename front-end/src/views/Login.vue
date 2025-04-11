@@ -31,6 +31,7 @@ const handleLogin = async () => {
                 <p>Don't have an account?</p>
                 <mdui-button full-width variant="text" href="/register">Register</mdui-button>
             </div>
+            <div v-if="errorMessage" class="text-red-500 text-center mt-4">{{ errorMessage }}</div>
         </div>
     </div>
 </template>

@@ -81,6 +81,7 @@ export const useMainStore = defineStore("mainStore", {
                     this.errorMessage = response.data.message;
                 }
             } catch (error) {
+                console.log(error);
                 this.errorMessage =
                     error.response?.data?.message ??
                     "Registration failed. Please try again.";

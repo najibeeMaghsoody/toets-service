@@ -254,10 +254,15 @@ class DBController extends Controller
         try {
             // Validate the incoming request with stronger email validation
             $request->validate([
-                'email' => 'required|email:rfc|unique:users,email', // Stronger email validation
+                'email' => [
+                    'required',
+                    'email:rfc',
+                    'unique:users,email',
+                    'regex:/^[^@]+@st\.roc\.a12\.nl$/'
+                ],
                 'password' => 'required|string|min:6',
                 'name' => 'required|string',
-            ]);
+            ]);            
 
             // Hash password
             $hashedPassword = Hash::make($request->password);
