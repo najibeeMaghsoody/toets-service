@@ -7,6 +7,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
+
 
 use App\Models\User;
 use App\Models\Exam;
@@ -124,6 +126,15 @@ class DBController extends Controller
         } elseif ($item === 'answeroption') {
             $model = AnswerOption::findOrFail($id);
         } elseif ($item === 'users') {
+            // check if email is changed and if it is valid as @st.roc.a12.nl
+            $request->validate([
+                'email' => [
+                    'required',
+                    'email:rfc',
+                    'regex:/^[^@]+@st\.roc\.a12\.nl$/',
+                    Rule::unique('users', 'email')->ignore($id),
+                ],
+            ]);
             $model = User::findOrFail($id);
         } else {
             return response()->json(['error' => 'Invalid item type'], 400);
@@ -151,7 +162,11 @@ class DBController extends Controller
                     }
                     $request->validate([
                         'name' => 'required|string|max:45',
-                        'email' => 'required|email:rfc|unique:users,email',
+                        'email' => [
+                            'email:rfc',
+                            'unique:users,email',
+                            'regex:/^[^@]+@st\.roc\.a12\.nl$/'
+                        ],
                         'password' => 'required|string|min:6',
                     ]);
                     $data['permissions'] = $request->input('permissions', 'teacher');

@@ -88,6 +88,8 @@ const addStudent = async () => {
         }
     } catch (error) {
         console.error('Error adding student:', error);
+        snackbarText.value = 'Error adding student';
+        openSnackbar();
     }
 };
 
