@@ -277,7 +277,7 @@ class DBController extends Controller
                 ],
                 'password' => 'required|string|min:6',
                 'name' => 'required|string',
-            ]);            
+            ]);
 
             // Hash password
             $hashedPassword = Hash::make($request->password);
@@ -545,18 +545,18 @@ class DBController extends Controller
 
         if ($toDate && $fromDate) {
             $result = DB::table('examattempt')
-                ->join('examassignment', 'examattempt.exam_id', '=', 'examassignment.exam_id')
-                ->join('users', 'examattempt.student_id', '=', 'users.id') // Join users instead
-                ->where('examassignment.exam_id', $examId)
+                ->join('users', 'examattempt.student_id', '=', 'users.id')
+                ->where('examattempt.exam_id', $examId)
                 ->whereBetween('examattempt.completed_at', [$fromDate, $toDate])
                 ->select(
                     'examattempt.id',
-                    'users.name as student_name', // Show student name
+                    'users.name as student_name',
                     'examattempt.exam_id',
                     'examattempt.score',
                     'examattempt.is_retake'
                 )
                 ->get();
+
 
         } else {
             $result = $this->getItem($request->merge(['filter' => ['exam_id' => $examId]]), 'examattempt');
