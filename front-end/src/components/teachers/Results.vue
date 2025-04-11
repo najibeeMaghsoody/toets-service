@@ -11,6 +11,11 @@ export default {
             loadingExams: true,
             loadingResults: false,
             errorMessage: '',
+            showReassignDialog: false,
+            reassignStudentId: null,
+            reassignStartTime: '',
+            reassignEndTime: '',
+            reassignErrorMessage: '',
         };
     },
     computed: {
@@ -74,6 +79,35 @@ export default {
                 alert('Failed to reassign exam. Please try again.');
             }
         },
+        openReassignDialog(studentId) {
+            this.reassignStudentId = studentId;
+            this.reassignStartTime = '';
+            this.reassignEndTime = '';
+            this.reassignErrorMessage = '';
+            this.showReassignDialog = true;
+        },
+        async confirmReassignExam() {
+            if (!this.reassignStartTime || !this.reassignEndTime) {
+                this.reassignErrorMessage = 'Start time and end time are required.';
+                return;
+            }
+
+            try {
+                await this.createExamAssignment({
+                    exam_id: this.selectedExamId,
+                    student_id: this.reassignStudentId,
+                    start_time: this.reassignStartTime.replace('T', ' '),
+                    end_time: this.reassignEndTime.replace('T', ' '),
+                    max_allowed_mistakes: 0, // Adjust if needed
+                });
+
+                alert(`Exam reassigned to student with ID: ${this.reassignStudentId}`);
+                this.showReassignDialog = false;
+            } catch (error) {
+                console.error('Error reassigning exam:', error);
+                alert('Failed to reassign exam. Please try again.');
+            }
+        },
     },
 };
 </script>
@@ -127,7 +161,7 @@ export default {
                             <button
                                 v-if="result.score < 5.5"
                                 class="mdui-btn mdui-btn-raised mdui-color-theme-accent"
-                                @click="reassignExam(result.id)"
+                                @click="openReassignDialog(result.id)"
                             >
                                 Reassign
                             </button>
@@ -136,6 +170,30 @@ export default {
                 </tbody>
             </table>
         </div>
+
+        <!-- Reassign Dialog -->
+        <mdui-dialog :open="showReassignDialog" @close="showReassignDialog = false">
+            <div class="mdui-dialog-title">Reassign Exam</div>
+            <div class="mdui-dialog-content">
+                <mdui-text-field
+                    label="Start Time"
+                    type="datetime-local"
+                    v-model="reassignStartTime"
+                    class="mb-4"
+                />
+                <mdui-text-field
+                    label="End Time"
+                    type="datetime-local"
+                    v-model="reassignEndTime"
+                    class="mb-4"
+                />
+                <p v-if="reassignErrorMessage" class="text-red-500">{{ reassignErrorMessage }}</p>
+            </div>
+            <div class="mdui-dialog-actions">
+                <mdui-button @click="showReassignDialog = false">Cancel</mdui-button>
+                <mdui-button @click="confirmReassignExam">Reassign</mdui-button>
+            </div>
+        </mdui-dialog>
     </div>
 </template>
 
