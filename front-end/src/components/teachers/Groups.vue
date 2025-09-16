@@ -387,11 +387,16 @@ const loadGroupData = async (groupId) => {
   try {
     const assignments = await groupStoreInstance.getAssignmentsByGroup(groupId);
 
+    // Remove duplicates from assignments
+    const uniqueAssignments = assignments.filter(
+      (exam, index, self) => index === self.findIndex((e) => e.id === exam.id)
+    );
+
     const updatedGroups = groups.value.map((group) =>
       group.group_id === groupId
         ? {
             ...group,
-            examAssignments: assignments || [],
+            examAssignments: uniqueAssignments || [],
           }
         : group
     );
@@ -401,6 +406,16 @@ const loadGroupData = async (groupId) => {
     console.error(`Error loading assignments for group ${groupId}:`, error);
   }
 };
+// const groupIndex = groups.value.findIndex(
+//   (g) => g.group_id === selectedGroup.value.group_id
+// );
+// if (groupIndex !== -1) {
+//   groups.value[groupIndex].users.push({
+//     user_id: student.user_id,
+//     user_name: student.user_name,
+//     user_email: student.user_email,
+//   });
+// }
 </script>
 
 <template>

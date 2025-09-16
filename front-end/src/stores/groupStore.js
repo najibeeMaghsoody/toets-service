@@ -373,5 +373,49 @@ export const groupStore = defineStore("groupStore", {
         this.loading = false;
       }
     },
+    async deleteStudent(groupId, studentId) {
+      this.loading = true;
+      console.log("Deleting student:", groupId, studentId); // Debug log
+
+      try {
+        // Optimistic update
+        const originalGroups = [...this.groups];
+        const groupIndex = this.groups.findIndex((g) => g.group_id === groupId);
+        if (groupIndex !== -1) {
+          this.groups[groupIndex].users = this.groups[groupIndex].users.filter(
+            (user) => user.user_id !== studentId
+          );
+        }
+
+        // API-aanroep
+        const response = await axios.delete(
+          `${
+            import.meta.env.VITE_API_URL
+          }/api/groups/${groupId}/students/${studentId}`,
+          {
+            headers: {
+              Authorization: `Bearer ${this.token}`,
+              Accept: "application/json",
+            },
+          }
+        );
+
+        if (!response.data?.success) {
+          // Revert state if API call fails
+          this.groups = originalGroups;
+          throw new Error(response.data?.message || "Delete failed");
+        }
+
+        console.log("Student deleted successfully:", response.data);
+        return response.data;
+      } catch (error) {
+        console.error("Delete student error:", error);
+        this.error =
+          error.response?.data?.message || "Failed to delete student";
+        throw error;
+      } finally {
+        this.loading = false;
+      }
+    },
   },
 });
